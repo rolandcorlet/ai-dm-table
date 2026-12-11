@@ -32,7 +32,7 @@ The AI can only run what it is shown, so the layout matters as much as the words
 - **`look_up_rules`** answers with the one card asked for, whole, and names the cards next to it.
 - **The rule comes to the AI by itself.** When a player says they try something the books have a rule for (grapple, shove, hide, jump, fall, cover, knock out, ready an action, break a door and about thirty more), the next briefing carries that rule word for word under THE RULE BOOK ON WHAT WAS JUST TRIED, so it is run as written instead of made up.
 - **Converted campaigns: each place from its own chapter.** The converter used to write a place from the first two parts of the book that shared any word of its name, which for "The Great Hall" was often the introduction. It now remembers which parts listed each place and ranks the parts by the place's name, so each place is written from the text that describes it.
-- **People say what they know.** A person can carry `knows` (one fact per entry) and `secret`; a place can carry `clues`, each with where it leads. The converter is asked for them, the briefing shows them as lists, and the DM's Adventure tab shows them. An answer a player asks for is no longer buried in a paragraph of notes.
+- **People say what they know.** A person can carry `knows` (one fact per entry) and `secret`; a place can carry `clues`, each with where it leads. The converter is asked for them, the briefing shows them as lists, and the place card on the DM's Run tab shows them. An answer a player asks for is no longer buried in a paragraph of notes.
 - **Exits say where they go**: the place's name, the travel time, and whether the party has been there.
 - **Pasted rules text** is cut between paragraphs, never mid-sentence.
 
