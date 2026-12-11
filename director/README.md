@@ -134,6 +134,42 @@ village inn to a drowned chapel, with read-aloud text, DM notes, people with voi
 checks and what they reveal, treasure, SRD encounters and XP milestones. A blank **Your own campaign**
 start is there too; write your own side quests on the **Seeds** tab and the AI weaves them in.
 
+## What the table remembers
+
+The Director keeps cards for the people, factions and places the party meets, and for **threads**: unfinished
+business the party's own words and deeds set in motion (a promise, a debt, a grudge, a threat, someone spared
+or wronged). This is the cast memory of the Osmotic Expanse Director and the Skeleton, with threads that stay
+open until they are settled.
+
+- The AI writes cards with its `remember` tool, and the chronicle adds more each time the party leaves a place.
+- Open threads are in front of the AI every turn under UNFINISHED BUSINESS, and it is told to let them come due
+  through the people and places in the story, never as a made-up penalty or number. `settle_thread` closes one
+  with how it ended; new trouble on a settled thread opens it again.
+- On the **Chronicle** tab the DM adds, settles and clears cards. Players see what they have been told under
+  **What the party knows** on their Story tab; a fact marked as not told stays with the DM.
+
+## When a player's words are not clear
+
+A human DM asks. When a player says "I attack" with several enemies and none named, names no spell, no way on
+or no thing ("I open it"), or says too little to act on, the briefing lists it under NOT CLEAR YET with the
+choices the scene has (`engine/unclear.js`), and the AI asks one short question and stops: no roll and no
+outcome on a guess. It is told not to ask when the meaning is plain, and to ask only once. A "yes" or an "ok"
+to a yes-or-no question ("Do you open it?") is taken as the answer it is, and "same" is clear when another
+player has just said what they do.
+
+## Rule cards
+
+The rules used to be looked up as 33 chapters, and a look-up answered with whatever sat near the first matching
+word: "falling" gave the introduction to Traps, "grappling" the paragraph before the grapple rule. Each chapter
+is now cut at its own headings into **rule cards** (`engine/rulecards.js`): 336 from the SRD, one rule each,
+under the name a table uses, with where it sits in the book. The words are unchanged. The pages of your own
+books and of converted books are cards too, with book and page.
+
+- `look_up_rules` answers with the one card asked for, whole, and names the cards next to it.
+- When a player says they try something the books have a rule for (grapple, shove, hide, jump, fall, cover,
+  knock out, ready an action, break a door and about thirty more), the next briefing carries that rule word for
+  word under THE RULE BOOK ON WHAT WAS JUST TRIED.
+
 ## The rules books: as written, and the engine version
 
 A rules book is written for people: "Hit: 7 (1d8 + 3) slashing damage, and the target must succeed on a
@@ -200,6 +236,14 @@ reading. **Your books** lists everything the Engine reads. Each book or adventur
 **Remove** (asked twice; out of the rules and the list at once, its files set aside in `_removed/`, not
 deleted; refused while the game being played uses it). Saving under a name you already have replaces that one.
 Removing a converted book sets it aside in `library/converted/_removed/`. All of it stays on your computer.
+
+**How a converted campaign is laid out for the Director.** Each place is written from the parts of the source
+that describe it: the converter remembers which parts listed each place and ranks the parts by the place's name
+(it used to take the first two parts that shared any word of the name, which for "The Great Hall" was often the
+introduction). People carry `knows` (what they can tell the party, one fact per entry) and `secret`; places
+carry `clues`, each with where it `leads`. The briefing shows these as lists, the place card on the Run tab
+shows them to the DM, and exits tell the Director the destination's name, the travel time and whether the party
+has been there. Both built-in adventures are written this way.
 
 ## The book library (private)
 

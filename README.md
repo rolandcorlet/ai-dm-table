@@ -58,38 +58,17 @@ The D&D Director now has the "cast" memory the Osmotic Expanse Director and the 
 - The AI's instructions have a new section, "The world remembers": consequences come back through the people and places in the story, and never as an invented penalty, number or rule.
 - Players see what they have been told under "What the party knows" on their Story tab. Facts marked as not told stay with the DM.
 
-### Changes to carry back to Osmotic-Expanse
+### Keeping the Director in step with Osmotic-Expanse
 
-`director/` started as a straight copy of `Osmotic-Expanse/dnd/director` (with `data/` from `dnd/data`). These files were then changed here, and the same changes belong in the original:
+`director/` is a copy of `Osmotic-Expanse/dnd/director`. The changes first made here (the table's memory and threads, rule cards, asking when unclear, the new layout for campaigns) were merged there in pull request 1, so the original is now the one to change. After changing the D&D Director there, bring this copy up to date:
 
-| File | Change |
-|---|---|
-| `engine/ledger.js` | `cast.remember`, `cast.settle`, `cast.forget`; players' view of the cast |
-| `engine/rulecards.js` | new: the rules as rule cards, `findRules`, `rulesFor` |
-| `engine/unclear.js` | new: what a player said that cannot be acted on yet |
-| `data/adventures/lantern.js`, `ashen-crown.js` | `knows`, `secret` and `clues` added |
-| `brain/convert.js` | `partsFor` (each place from its own part of the source); `knows`, `secret`, `clues` asked for; rules text cut between paragraphs |
-| `docs/CONVERTER-PROMPT.md`, `docs/AUTHORING.md` | `knows`, `secret`, `clues` |
-| `brain/tools.js` | `remember` and `settle_thread` tools; `look_up_rules` answers from the rule cards |
-| `brain/director.js` | UNFINISHED BUSINESS and PEOPLE AND PLACES in the briefing; THE RULE BOOK ON WHAT WAS JUST TRIED; NOT CLEAR YET; people's Knows and Hides; CLUES; exits with names |
-| `brain/instructions.md` | the sections "The world remembers" and "When it is not clear what a player means" |
-| `brain/chronicle.js`, `brain/manager.js` | the chronicle returns a CAST list, which joins the memory; `recall` searches the cards |
-| `public/app.js` | Chronicle tab cards, "What the party knows", the Books tab's own-books card and two web hooks (`window.DND_WEB`, `window.DND_BOOK_PICTURE`) |
-| `test/cast.test.js`, `test/rulecards.test.js`, `test/layout.test.js`, `test/unclear.test.js` | new tests |
+```
+node campaign/sync-director.mjs ../Osmotic-Expanse            # lists what differs, changes nothing
+node campaign/sync-director.mjs ../Osmotic-Expanse --write    # copies it across
+cd director && node --test && cd .. && npm run build
+```
 
-`cd director && node --test` runs the Director's tests (264 pass). The changes to what the AI is told have **not** been run through the bench with a real model here: run `tools/bench.mjs` on your computer before trusting them in a long game.
-
-What makes the Director run in a browser is in `campaign/`:
-
-- `campaign/host.js`: the Director's `server.js` without the web server, for the DM's tab
-- `campaign/books.js`: the Books tab's server side and the own-books importer
-- `campaign/pictures.js`: the picture store
-- `campaign/boot.js`: starts each screen, answers the screens' server calls, adds the 3D dice, Kokoro and the QR button
-- `campaign/link.js`: messages between screens (large ones are sent in pieces)
-- `campaign/shims/`: stand-ins for Node's file system (kept in the browser's IndexedDB), path and crypto
-- `vite.config.js`: the small plugin that wires those in
-
-Rules content comes from the System Reference Document 5.1 by Wizards of the Coast LLC, licensed CC-BY-4.0.
+Saved games, your own books, the 3D avatar and the picture-reading library are left out. Changes to the Director's host code (`server.js`) are not picked up by the web app by themselves: its counterpart here is `campaign/host.js`.
 
 ## Quick table (dice, fog and narrator only)
 

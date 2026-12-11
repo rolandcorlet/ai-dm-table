@@ -167,7 +167,8 @@ export function briefing(state, adventure, srd, { reason = '', hostNote = '', ch
   if (recent.length) out.push(`\nRECENTLY AT THE TABLE (newest last; lines after your last narration are new):\n${recent.map((e) => `${e.seq > lastSeq ? '* ' : '  '}${e.who ? `${e.who}: ` : ''}${e.text}`).join('\n')}`);
   // What was said that cannot be acted on yet (engine/unclear.js): asked about, as a human DM would, not guessed.
   {
-    const loose = notClear(s, site, adventure, srd, s.story.filter((e) => e.kind === 'say' && e.seq > lastSeq).slice(-4));
+    const asked = [...s.story].reverse().find((e) => e.kind === 'narration');
+    const loose = notClear(s, site, adventure, srd, s.story.filter((e) => e.kind === 'say' && e.seq > lastSeq).slice(-4), asked ? asked.text : '');
     if (loose.length) out.push(`\nNOT CLEAR YET (ask before anything else: one short question to that player, then stop. No roll, no tool and no outcome on a guess):\n${loose.map((x) => `- ${x.who} said "${x.said}" but ${x.why}.${x.choices.length ? ` The choices here: ${x.choices.join('; ')}.` : ''}`).join('\n')}`);
   }
   // The book's own rule for what a player has just said they try (engine/rulecards.js), so it is run as written.

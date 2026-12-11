@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { table, hero, srd, adventure } from './helpers.js';
-import { notClear } from '../engine/unclear.js';
+import { notClear, yesOrNo } from '../engine/unclear.js';
 import { briefing } from '../brain/director.js';
 import { adventureById } from '../data/adventures/index.js';
 
@@ -57,4 +57,17 @@ test('the briefing tells the Director to ask, and stops telling it once the Dire
   T.as('p1', { type: 'say', pcId: bryn.id, text: 'The captain.' });
   assert.doesNotMatch(briefing(T.s, adv, srd, {}), /NOT CLEAR YET/);
   void adventure;
+});
+
+test('"yes" to a yes-or-no question is an answer; "same" needs someone to be the same as', () => {
+  const adv = adventureById('ashen-crown');
+  const T = table(7, { adv });
+  hero(T, 'p1', 'Bryn');
+  const here = site(adv, T.s.scene.siteId);
+  assert.equal(notClear(T.s, here, adv, srd, said('ok'), 'The road forks. What do you do?').length, 1);
+  assert.deepEqual(notClear(T.s, here, adv, srd, said('yes'), 'The door is ajar. Do you open it, Bryn?'), []);
+  assert.equal(yesOrNo('It waits. Will you swear it, Bryn?'), true);
+  assert.equal(yesOrNo('Bryn, what do you do?'), false);
+  assert.match(notClear(T.s, here, adv, srd, said('same'), 'What do you do?')[0].why, /did not say what they do/);
+  assert.deepEqual(notClear(T.s, here, adv, srd, [...said('I search the cart', 'Odo'), ...said('same')], 'What do you do?'), []);
 });

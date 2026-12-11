@@ -5,6 +5,7 @@
 //
 //   notClear(state, site, adventure, srd, lines)  ->  [{ who, said, why, choices }]
 //   lines: the story's "say" entries since the Director last spoke.
+//   asked: the Director's last words, so "yes" to a yes-or-no question is taken as the answer it is.
 
 const STOP = new Set('the and with from into onto over that this then them they their there here what when where which who will would could should have has had not but for you your our out off his her its are was were been being just some any one two all'.split(' '));
 const wordsOf = (t) => String(t || '').toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w));
@@ -15,9 +16,12 @@ const ANYONE = /\b(nearest|closest|first|last|biggest|smallest|leader|all of the
 const CAST = /\b(cast(s|ing)? (a |my |some |another )?(spell|magic)|use(s)? (my |some )?magic|i cast\W*$)/i;
 const LEAVE = /\b(let'?s (go|leave|move on|head out|get out of here)|we (go|leave|move on|head out|set off|press on)|i (leave|head out|move on|set off)|(go|leave|head out|move on|set off|press on)\W*$)/i;
 const USE = /\b(open|pull|push|read|search|use|touch|take|lift|turn|press)(s|es)? (it|that|this|the thing)\b/i;
-const THIN = /^\W*(i\s+)?(do (it|that|this)|try( it| that)?|go( for it)?|use it|yes|yep|ok(ay)?|sure|fine|help|same|me too|what (he|she|they) said)\W*$/i;
+const THIN = /^\W*(i\s+)?(do (it|that|this)|try( it| that)?|go( for it)?|use it|yes|yep|ok(ay)?|sure|fine|help)\W*$/i;
+const ECHO = /^\W*(same|me too|what (he|she|they) said)\W*$/i;
+// The Director's last sentence was a question a yes or an "ok" answers ("Do you open the door?").
+export const yesOrNo = (asked) => /^["'“(]?\s*(do|does|did|will|would|are|is|can|could|shall|should|have|has)\b[^?]*\?\s*["'”)]?$/i.test((String(asked || '').trim().split(/(?<=[.!?])\s+/).pop() || '').trim());
 
-export function notClear(state, site, adventure, srd, lines) {
+export function notClear(state, site, adventure, srd, lines, asked = '') {
   const out = [];
   const foes = Object.values(state.foes || {}).filter((f) => f.siteId === (site || {}).id && !f.dead && !f.hidden && !f.calm);
   const monsterName = (f) => ((srd.monsters || []).find((m) => m.id === f.mid) || {}).name || '';
@@ -43,8 +47,10 @@ export function notClear(state, site, adventure, srd, lines) {
     // "I open it", with more than one thing here that can be used.
     const objects = ((site || {}).objects || []).map((o) => (typeof o === 'string' ? o : o.name)).filter(Boolean);
     if (USE.test(text) && objects.length > 1 && !has(text, objects.flatMap((o) => wordsOf(o)))) add('did not say which thing', objects);
-    // Words too thin to act on.
-    if (THIN.test(text) && !state.requests.some((r) => (state.pcs[r.pcId] || {}).name === who)) add('did not say what they do');
+    // Words too thin to act on: unless a roll is waiting on them, or they answer a yes-or-no question.
+    if (THIN.test(text) && !state.requests.some((r) => (state.pcs[r.pcId] || {}).name === who) && !yesOrNo(asked)) add('did not say what they do');
+    // "Same", with nobody else having just said what they do.
+    if (ECHO.test(text) && !(lines || []).some((x) => x !== e && x.by !== 'host' && (x.who || '') !== who && String(x.text || '').trim())) add('did not say what they do');
   }
   return out.slice(0, 3);
 }
