@@ -16,6 +16,15 @@ The **D&D 5e AI Director** from the Osmotic-Expanse repo (`dnd/director`), runni
 
 How it runs: the game lives in the **DM's browser tab**. That tab is the "server": it holds the Engine, the saved game and the AI key, and talks to the AI. Other screens reach it through Supabase Realtime. So the DM's tab has to stay open while you play, and the game is saved in that browser (use the Saves tab to keep copies, or its Supabase backup).
 
+### Saved games and the automatic backup
+
+The game lives in the DM's browser. Every save, and the autosave every five minutes (the first one 45 seconds after play starts), is also copied to the Supabase table `dm_backups` by itself.
+
+- Each browser makes its own **backup code**, shown on the Saves tab. Only that code opens that browser's copies: the table cannot be read directly, and only a hash of the code is stored.
+- On a new computer or browser, paste the old code on the Saves tab, press "Use this code", then "Show the backups" and bring a game back.
+- Your books and your AI keys are never copied.
+- The code is in `campaign/backup.js`. It answers the requests `director/slots.js` already makes, so the Director's own saves code is unchanged.
+
 ### Books, campaigns and your own rule books
 
 - **Built in:** the System Reference Document 5.1 (12 classes, 9 races, 319 spells, 334 monsters, 239 magic items, the rules), The Ashen Crown of Sundermark and The Lantern of Thornwick Ford.
