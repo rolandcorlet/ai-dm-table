@@ -10,6 +10,7 @@ import * as SEEDS from '../engine/seeds.js';
 import { ProviderError } from './net.js';
 import { dropForeign } from './foreign.js';
 import { lengthLine, wordLimit, tooLongAsk } from './length.js';
+import { rulesFor } from '../engine/rulecards.js';
 
 export const INSTRUCTIONS = readFileSync(new URL('./instructions.md', import.meta.url), 'utf8');
 const MAX_STEPS = 14;
@@ -72,11 +73,22 @@ export function briefing(state, adventure, srd, { reason = '', hostNote = '', ch
   if (narrHere === 0) out.push(`They have just arrived. Describe it once now (read-aloud, put in your own words if you like): ${site.read}`);
   else out.push(`You have already described this place (${narrHere} narration${narrHere > 1 ? 's' : ''} here). Do not describe it again: only what changes.`);
   out.push(`NOTES FOR THIS PLACE (for you only, never read out): ${site.notes || 'none'}`);
-  if ((site.npcs || []).length) out.push(`PEOPLE HERE:\n${site.npcs.map((n) => `- ${n.name}: ${n.who}. Voice: ${n.voice}. Wants: ${n.wants}.`).join('\n')}`);
+  if ((site.npcs || []).length) {
+    const list = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => String(x).trim()).filter(Boolean);
+    out.push(`PEOPLE HERE (what each knows is theirs to tell when asked or won over; what each hides comes out only as it says):\n${site.npcs.map((n) => `- ${n.name}${n.who ? `: ${n.who}` : ''}.${n.voice ? ` Voice: ${n.voice}.` : ''}${n.wants ? ` Wants: ${n.wants}.` : ''}${list(n.knows).length ? `\n  Knows: ${list(n.knows).join(' | ')}` : ''}${n.secret ? `\n  Hides: ${n.secret}` : ''}`).join('\n')}`);
+  }
+  if ((site.clues || []).length) {
+    const where = (id) => { const x = (adventure.sites || []).find((y) => y.id === id); return x ? x.name : id; };
+    out.push(`CLUES HERE AND WHERE THEY LEAD (the party earns them by what they do; one missed can come out another way):\n${site.clues.map((c) => (typeof c === 'string' ? `- ${c}` : `- ${c.text}${c.leads ? ` -> ${where(c.leads)}` : ''}`)).join('\n')}`);
+  }
   if ((site.checks || []).length) out.push(`WHAT A SUCCESSFUL CHECK REVEALS HERE:\n${site.checks.map((c) => `- ${(R.index(srd).skill[c.skill] || {}).name || c.skill} DC ${c.dc}: ${c.find}`).join('\n')}`);
   if (site.treasure) out.push(`TREASURE HERE (give it when found): ${site.treasure}`);
   if ((site.objects || []).length) out.push(`THINGS HERE A CHARACTER CAN USE (call use_object when one is opened, pulled, read or searched; the place's rules may make something happen):\n${site.objects.map((o) => (typeof o === 'string' ? `- ${o}` : `- ${o.name}${o.note ? `: ${o.note}` : ''}`)).join('\n')}`);
-  out.push(`EXITS: ${(site.exits || []).map((e) => `${e.to} (${e.label})`).join('; ') || 'none'}`);
+  out.push(`EXITS: ${(site.exits || []).map((e) => {
+    const to = (adventure.sites || []).find((x) => x.id === e.to);
+    const been = (s.scene.visited || []).includes(e.to);
+    return `${e.to}${to && to.name ? ` = ${to.name}` : ''} (${e.label}${to && to.travelHours ? `; about ${to.travelHours} hour${to.travelHours === 1 ? '' : 's'}` : ''}${been ? '; they have been there' : ''})`;
+  }).join('; ') || 'none'}`);
   const rulesText = rulesBrief(s, adventure, lastSeq);
   if (rulesText) out.push(`\n${rulesText}`);
 
@@ -152,6 +164,12 @@ export function briefing(state, adventure, srd, { reason = '', hostNote = '', ch
 
   const recent = s.story.slice(-16);
   if (recent.length) out.push(`\nRECENTLY AT THE TABLE (newest last; lines after your last narration are new):\n${recent.map((e) => `${e.seq > lastSeq ? '* ' : '  '}${e.who ? `${e.who}: ` : ''}${e.text}`).join('\n')}`);
+  // The book's own rule for what a player has just said they try (engine/rulecards.js), so it is run as written.
+  {
+    const tried = s.story.filter((e) => e.kind === 'say' && e.seq > lastSeq).slice(-4).map((e) => e.text);
+    const cards = tried.length ? rulesFor(srd, tried, 2) : [];
+    if (cards.length) out.push(`\nTHE RULE BOOK ON WHAT WAS JUST TRIED (word for word${cards.some((c) => c.book) ? '' : ', from the SRD'}. Run it this way: the same roll, the same result. Do not make up another rule; the tools still do the rolling):\n${cards.map((c) => `- ${c.name}${c.path ? ` (${c.path})` : ''}: ${c.text.replace(/\s+/g, ' ').slice(0, 900)}`).join('\n')}`);
+  }
   if (lengthLine(s)) out.push(`\n${lengthLine(s)}`);
   out.push('\nNow take your turn: use any tools you need, then narrate, ending on one question to one named character.');
   return out.join('\n');

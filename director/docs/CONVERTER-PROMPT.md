@@ -43,9 +43,14 @@ HOW TO CONVERT
    - `notes` are the Director's: what is here, who wants what, how to play it, what each approach leads to.
      Keep the source's tactics and its ways through without a fight.
 4. **People.** Every named person who talks becomes an npc with `who`, `voice` (how they sound, in a few
-   words) and `wants`. Make names unique across the adventure. If a person also fights, the foe group gets
+   words) and `wants`. Put what they can tell the party in `knows`, one fact per entry (a rumour, a name, a
+   way in, what they saw), and what they hide in `secret`, with what would bring it out. A fact left in the
+   notes is a fact the Director may miss when a player asks that person a question. Make names unique across the adventure. If a person also fights, the foe group gets
    their name and the npc entry describes them.
-5. **Checks.** Each check the source calls for gets `{ skill, dc, find }`.
+5. **Clues.** What the party can learn at a place that points somewhere else goes in `clues`, each as
+   `{ text, leads }`, where `leads` is the site id or the quest it points to. A source that hides one clue
+   behind one roll should still list it here: the Director can then let it come out another way.
+5a. **Checks.** Each check the source calls for gets `{ skill, dc, find }`.
    - Use SRD skill ids: athletics, acrobatics, sleight-of-hand, stealth, arcana, history, investigation,
      nature, religion, animal-handling, insight, medicine, perception, survival, deception, intimidation,
      performance, persuasion.
@@ -107,7 +112,7 @@ THE CHECKLIST (walk it before writing)
 - **The map.** The first site is the start. Every exit leads to a real site, and every site can be reached.
 - **Monsters.** Every monster is an SRD id or in `monsters`, with `hit` and `dmg` on its attacks. No group
   name repeats at a site.
-- **People and checks.** Every person has `who`, `voice` and `wants`. Every check has a real skill, a DC
+- **People and checks.** Every person has `who`, `voice` and `wants`, and `knows` when they have anything to tell. Every check has a real skill, a DC
   and what it finds.
 - **Rules.**
   - Every boss has a moment it gives up or runs.
@@ -128,8 +133,9 @@ export default {
     {
       id: 'square', name: 'The Market Square', region: 'Wend', level: 1, travelHours: 0,
       read: '…', notes: '…',
-      npcs: [{ name: '…', who: '…', voice: '…', wants: '…' }],
+      npcs: [{ name: '…', who: '…', voice: '…', wants: '…', knows: ['…'], secret: '…' }],
       checks: [{ skill: 'insight', dc: 12, find: '…' }],
+      clues: [{ text: '…', leads: 'tower-base' }],
       foes: [{ monster: 'cultist', count: 3, name: 'Bell cultist', note: '…' }],
       clocks: [{ name: 'The bell tolls', size: 6, note: 'What happens when it fills.' }],
       rules: [

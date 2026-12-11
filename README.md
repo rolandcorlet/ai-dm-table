@@ -22,7 +22,21 @@ How it runs: the game lives in the **DM's browser tab**. That tab is the "server
 - **Books tab:** paste text or add a PDF, text or JSON file. Stat blocks and spells in the usual 5e layout are read at once; anything else, and whole campaigns, are read by the AI chosen on the Director tab. A converted campaign joins the adventure list (Saves, New game).
 - **Your own core rule books:** on the Books tab, "Add my book text files" reads your plain-text Player's Handbook, Monster Manual and Dungeon Master's Guide, the same files the desktop Director's "Import my books" reads.
 - Everything you add stays in the DM's browser (IndexedDB). Nothing is uploaded to the website or committed to this repo. Players' screens get the spells, monsters and character options from the DM's tab while they sit at the table; the rules text stays with the DM.
-- **Pictures** (map uploads, a converted campaign's maps and art) need a storage bucket that every screen can load from. Until one is switched on, adding a picture says so and the rest carries on. See `campaign/pictures.js`.
+- **Pictures** (map uploads, a converted campaign's maps and art) go to the Supabase storage bucket `maps`, and the site passes `/maps/<name>` through to it (`vercel.json`). The bucket takes images only, 15 MB at most, named by their contents. See `campaign/pictures.js`.
+
+### How the books and campaigns are laid out for the AI
+
+The AI can only run what it is shown, so the layout matters as much as the words.
+
+- **Rules are rule cards** (`director/engine/rulecards.js`). The rules used to be kept as 33 chapters; looking up "falling" answered with the introduction to Traps, and "grappling" with the paragraph before the grapple rule. Each chapter is now cut at its own headings into 336 cards, one rule each, under the name a table uses, with where it sits in the book. The words are unchanged. Your own books' pages and converted books are cards too, with book and page.
+- **`look_up_rules`** answers with the one card asked for, whole, and names the cards next to it.
+- **The rule comes to the AI by itself.** When a player says they try something the books have a rule for (grapple, shove, hide, jump, fall, cover, knock out, ready an action, break a door and about thirty more), the next briefing carries that rule word for word under THE RULE BOOK ON WHAT WAS JUST TRIED, so it is run as written instead of made up.
+- **Converted campaigns: each place from its own chapter.** The converter used to write a place from the first two parts of the book that shared any word of its name, which for "The Great Hall" was often the introduction. It now remembers which parts listed each place and ranks the parts by the place's name, so each place is written from the text that describes it.
+- **People say what they know.** A person can carry `knows` (one fact per entry) and `secret`; a place can carry `clues`, each with where it leads. The converter is asked for them, the briefing shows them as lists, and the DM's Adventure tab shows them. An answer a player asks for is no longer buried in a paragraph of notes.
+- **Exits say where they go**: the place's name, the travel time, and whether the party has been there.
+- **Pasted rules text** is cut between paragraphs, never mid-sentence.
+
+The two built-in campaigns keep their own layout: their notes were not rewritten into `knows` and `clues`.
 
 ### What the table remembers
 
@@ -40,14 +54,17 @@ The D&D Director now has the "cast" memory the Osmotic Expanse Director and the 
 | File | Change |
 |---|---|
 | `engine/ledger.js` | `cast.remember`, `cast.settle`, `cast.forget`; players' view of the cast |
-| `brain/tools.js` | `remember` and `settle_thread` tools |
-| `brain/director.js` | UNFINISHED BUSINESS and PEOPLE AND PLACES in the briefing |
+| `engine/rulecards.js` | new: the rules as rule cards, `findRules`, `rulesFor` |
+| `brain/convert.js` | `partsFor` (each place from its own part of the source); `knows`, `secret`, `clues` asked for; rules text cut between paragraphs |
+| `docs/CONVERTER-PROMPT.md`, `docs/AUTHORING.md` | `knows`, `secret`, `clues` |
+| `brain/tools.js` | `remember` and `settle_thread` tools; `look_up_rules` answers from the rule cards |
+| `brain/director.js` | UNFINISHED BUSINESS and PEOPLE AND PLACES in the briefing; THE RULE BOOK ON WHAT WAS JUST TRIED; people's Knows and Hides; CLUES; exits with names |
 | `brain/instructions.md` | the section "The world remembers" |
 | `brain/chronicle.js`, `brain/manager.js` | the chronicle returns a CAST list, which joins the memory; `recall` searches the cards |
 | `public/app.js` | Chronicle tab cards, "What the party knows", the Books tab's own-books card and two web hooks (`window.DND_WEB`, `window.DND_BOOK_PICTURE`) |
-| `test/cast.test.js` | new tests |
+| `test/cast.test.js`, `test/rulecards.test.js`, `test/layout.test.js` | new tests |
 
-`cd director && node --test` runs the Director's tests (253 pass). The changes to what the AI is told have **not** been run through the bench with a real model here: run `tools/bench.mjs` on your computer before trusting them in a long game.
+`cd director && node --test` runs the Director's tests (261 pass). The changes to what the AI is told have **not** been run through the bench with a real model here: run `tools/bench.mjs` on your computer before trusting them in a long game.
 
 What makes the Director run in a browser is in `campaign/`:
 

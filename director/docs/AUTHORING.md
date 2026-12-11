@@ -26,7 +26,9 @@ a book chapter, your own notes) into this format. Paste either into a chat with 
 5. **Every quest says what finishes it, where, and what it pays.**
    - `questDone: [{ match, at, when }]` says where the Director may close it.
    - A rule such as `{ when: 'cleared', do: 'quest', quest: '<words>', xp: 300 }` closes it by itself.
-6. **Every named person is in `npcs`, with `who`, `voice` and `wants`.** Never give a person the name of a
+6. **Every named person is in `npcs`, with `who`, `voice` and `wants`.** What they can tell the party goes
+   in `knows` (one fact per entry) and what they hide in `secret`; what points onward from a place goes in its
+   `clues` (`{ text, leads }`). The Director is shown these as lists, so an answer is never buried in the notes. Never give a person the name of a
    monster group, a ready-made hero or another person.
 7. **Declare the party you wrote for.** Use `party: { size: [4, 5], level: 1 }`, and give each site a
    `level`. Don't hand-tune numbers for a small group: the Engine fits each fight to the party at the table.

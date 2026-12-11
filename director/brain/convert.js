@@ -255,7 +255,16 @@ export function readRules(text, book) {
     if (!cur) return;
     const t = cur.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
     if (t.length < 40) return;
-    for (let k = 0, part = 0; k < t.length; k += 2400, part++) out.push({ id: `${slug(book)}-${out.length + 1}`, name: `${cur.name}${part ? ` (${part + 1})` : ''}`, book, page: 0, text: t.slice(k, k + 2600) });
+    // A long section is cut between paragraphs (it used to be cut every 2,400 characters, mid-sentence).
+    const pieces = [];
+    let piece = '';
+    for (const para of t.split(/\n{2,}/)) {
+      if (piece && piece.length + para.length > 2600) { pieces.push(piece); piece = ''; }
+      if (para.length > 2600) { for (let k = 0; k < para.length; k += 2600) pieces.push(para.slice(k, k + 2600)); continue; }
+      piece += (piece ? '\n\n' : '') + para;
+    }
+    if (piece) pieces.push(piece);
+    pieces.forEach((text, part) => out.push({ id: `${slug(book)}-${out.length + 1}`, name: `${cur.name}${part ? ` (${part + 1})` : ''}`, book, page: 0, text }));
   };
   const isHead = (line, next) => {
     const s = line.trim();
@@ -467,23 +476,29 @@ export async function aiCampaign({ ask, text, name = '', srd, onProgress = () =>
     onProgress({ step: 'Reading the campaign', at: i + 1, of: parts.length });
     try {
       const r = parseJson(await ask(system, `Part ${i + 1} of ${parts.length} of the source. List what it holds, as JSON {"places":[{"name":"","summary":""}],"people":[{"name":"","who":""}],"monsters":[{"name":"","srd":"the SRD id if one fits, else empty"}],"quests":[""]}.\n\n${parts[i]}`));
-      for (const k of Object.keys(found)) for (const x of r[k] || []) { const key = typeof x === 'string' ? x : x.name; if (key && !found[k].some((y) => (typeof y === 'string' ? y : y.name) === key)) found[k].push(x); }
+      for (const k of Object.keys(found)) for (const x of r[k] || []) {
+        const key = typeof x === 'string' ? x : x.name;
+        if (!key) continue;
+        const had = found[k].find((y) => (typeof y === 'string' ? y : y.name) === key);
+        // A place remembers which parts of the source describe it: its text is fetched from there (partsFor).
+        if (k === 'places' && typeof x === 'object') { if (had) { if (!had.parts.includes(i)) had.parts.push(i); if (x.summary && !String(had.summary || '').includes(x.summary)) had.summary = `${had.summary || ''} ${x.summary}`.trim().slice(0, 400); } else found[k].push({ ...x, parts: [i] }); continue; }
+        if (!had) found[k].push(x);
+      }
     } catch (e) { /* a part the model could not list: the places step still sees the whole list so far */ }
   }
   // 2. the frame
   onProgress({ step: 'Writing the adventure\'s frame', at: 1, of: 1 });
   const ownList = own.map((m) => `${m.id} (${m.name}, CR ${m.cr})`).join(', ') || 'none';
-  const frame = parseJson(await ask(system, `What the whole source holds:\n${JSON.stringify(found)}\n\nThe campaign's own monsters (use these ids): ${ownList}. Other monsters: 5e SRD ids, lower case with hyphens (goblin, giant-rat, cult-fanatic).\n\nWrite the adventure's frame as JSON: {"id":"lower-case-id","name":"","levels":"1 to 3","party":{"size":[4,5],"level":1},"blurb":"","intro":"","director":"","quests":[""],"questDone":[{"match":"","at":["site-id"],"when":""}],"sites":[{"id":"","name":"","region":"","level":1,"travelHours":1,"exits":[{"to":"site-id","label":""}]}],"ending":""}. One site per place the party can stand; every exit names another site's id.\n\nThe start of the source:\n${parts[0].slice(0, 8000)}`));
+  const frame = parseJson(await ask(system, `What the whole source holds:\n${JSON.stringify({ ...found, places: found.places.map(({ parts: _p, ...x }) => x) })}\n\nThe campaign's own monsters (use these ids): ${ownList}. Other monsters: 5e SRD ids, lower case with hyphens (goblin, giant-rat, cult-fanatic).\n\nWrite the adventure's frame as JSON: {"id":"lower-case-id","name":"","levels":"1 to 3","party":{"size":[4,5],"level":1},"blurb":"","intro":"","director":"","quests":[""],"questDone":[{"match":"","at":["site-id"],"when":""}],"sites":[{"id":"","name":"","region":"","level":1,"travelHours":1,"exits":[{"to":"site-id","label":""}]}],"ending":""}. One site per place the party can stand; every exit names another site's id.\n\nThe start of the source:\n${parts[0].slice(0, 8000)}`));
   const adv = { ...frame, id: slug(frame.id || frame.name || name), name: frame.name || name || 'A converted adventure', monsters: own, sites: [] };
   // 3. each place, from the parts that mention it
   const sites = frame.sites || [];
   for (let i = 0; i < sites.length; i++) {
     const s = sites[i];
     onProgress({ step: `Writing the places (${s.name || s.id})`, at: i + 1, of: sites.length });
-    const words = String(s.name || '').toLowerCase().split(/\W+/).filter((w) => w.length > 3);
-    const where = parts.filter((p) => words.some((w) => p.toLowerCase().includes(w))).slice(0, 2).join('\n\n...\n\n') || parts[0];
+    const where = partsFor(s, parts, found.places).map((k) => parts[k]).join('\n\n...\n\n');
     try {
-      const full = parseJson(await ask(system, `The adventure: ${adv.name}. Its places: ${sites.map((x) => `${x.id} (${x.name})`).join(', ')}. The campaign's own monsters: ${ownList}.\n\nWrite the whole site "${s.id}" (${s.name}) as JSON in the format: {"id":"${s.id}","name":"","region":"","level":${s.level || 1},"travelHours":${s.travelHours || 1},"read":"","notes":"","npcs":[{"name":"","who":"","voice":"","wants":""}],"checks":[{"skill":"perception","dc":12,"find":""}],"foes":[{"monster":"srd-or-own-id","count":1,"name":"","note":"","maybe":false}],"clocks":[],"rules":[{"id":"","when":"","do":""}],"treasure":"","exits":${JSON.stringify(s.exits || [])}}. Leave out what the place does not have. "foes" are the monsters that fight here; mark a group \"maybe\": true when the source says it only may turn up (one scenario of several, a random encounter, only if provoked, refused or attacked, not there yet), so the Engine leaves it out of the fight unless the story brings it.\n\nThe source, where it describes this place:\n${where}`));
+      const full = parseJson(await ask(system, `The adventure: ${adv.name}. Its places: ${sites.map((x) => `${x.id} (${x.name})`).join(', ')}. The campaign's own monsters: ${ownList}.\n\nWrite the whole site "${s.id}" (${s.name}) as JSON in the format: {"id":"${s.id}","name":"","region":"","level":${s.level || 1},"travelHours":${s.travelHours || 1},"read":"","notes":"","npcs":[{"name":"","who":"","voice":"","wants":"","knows":["one thing they can tell the party"],"secret":"what they hide, and what would bring it out"}],"checks":[{"skill":"perception","dc":12,"find":""}],"clues":[{"text":"what can be learned here","leads":"the site id or the quest it points to"}],"foes":[{"monster":"srd-or-own-id","count":1,"name":"","note":"","maybe":false}],"clocks":[],"rules":[{"id":"","when":"","do":""}],"treasure":"","exits":${JSON.stringify(s.exits || [])}}. Leave out what the place does not have. Give each person "knows" (each fact they can tell the party, one per entry, so nothing they know is buried in the notes) and "secret" when they hide something. "clues" are what the party can learn here that points somewhere else, each with where it leads. "foes" are the monsters that fight here; mark a group \"maybe\": true when the source says it only may turn up (one scenario of several, a random encounter, only if provoked, refused or attacked, not there yet), so the Engine leaves it out of the fight unless the story brings it.\n\nThe source, where it describes this place:\n${where}`));
       adv.sites.push({ ...s, ...full, id: s.id, exits: full.exits || s.exits || [] });
     } catch (e) { adv.sites.push({ ...s, read: '', notes: `Not converted: ${e.message}`, exits: s.exits || [] }); }
   }
@@ -515,6 +530,36 @@ export async function aiCampaign({ ask, text, name = '', srd, onProgress = () =>
   // The campaign's own monsters as the screen shows a book's: each with its words beside what the Engine uses.
   const entries = summarise({ monsters: (adv.monsters || []).map((m) => ({ ...m, words: wordsOf.get(slug(m.name)) || '' })), spells: [], rules: [] }).entries;
   return { adventure: adv, check, entries, moved };
+}
+
+// Which parts of the source a place is written from: the parts where it was listed, then the parts that use
+// its name. A word of the name that turns up all through the book ("room", "hall", "tower") says little about
+// where the place is described, so each word counts for less the more parts it is in. Returns up to `n` part
+// numbers, in the book's order. (Before: the first two parts that held any long word of the name, which for
+// "The Great Hall" was often the book's introduction.)
+export function partsFor(site, parts, places = [], n = 2) {
+  if (parts.length <= n) return parts.map((_, i) => i);
+  const name = String(site.name || '').toLowerCase().trim();
+  const words = [...new Set(name.split(/[^a-z0-9']+/).filter((w) => w.length > 3))];
+  const low = parts.map((p) => p.toLowerCase());
+  const count = (text, w) => (w ? text.split(w).length - 1 : 0);
+  const key = (x) => slug(String(x || '').replace(/^(the|a|an) /i, ''));
+  const listed = (places || []).filter((p) => p && p.name && (key(p.name) === key(site.name) || key(p.name) === key(site.id) || (key(p.name).length > 4 && (key(site.name).includes(key(p.name)) || key(p.name).includes(key(site.name))))));
+  const listedIn = new Set(listed.flatMap((p) => p.parts || []));
+  const bare = name.replace(/^(the|a|an) /, '');
+  const whole = new RegExp(`(^|[^a-z0-9])${bare.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'g');
+  const score = low.map((text, i) => {
+    let s = listedIn.has(i) ? 10 : 0;
+    if (bare.length > 3) s += Math.min(6, (text.match(whole) || []).length) * 6; // the name itself, as a whole phrase
+    for (const w of words) {
+      const inParts = low.filter((t) => t.includes(w)).length;
+      if (!inParts) continue;
+      s += Math.min(5, count(text, w)) * Math.log(1 + parts.length / inParts);
+    }
+    return { i, s };
+  });
+  const best = score.filter((x) => x.s > 0).sort((a, b) => b.s - a.s || a.i - b.i).slice(0, n).map((x) => x.i).sort((a, b) => a - b);
+  return best.length ? best : [0];
 }
 
 // "beach: rule alarm-stealth: ..." -> { site: 'beach', id: 'alarm-stealth' } (an adventure-wide rule has no site).

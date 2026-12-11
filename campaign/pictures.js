@@ -29,9 +29,10 @@ export function createPictures() {
       if (done.has(name)) return `/maps/${name}`;
       let r;
       try {
-        r = await fetch(`${URL_}/storage/v1/object/maps/${name}`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${KEY}`, 'content-type': kind[1], 'x-upsert': 'true', 'cache-control': 'max-age=31536000' }, body: bytes });
+        r = await fetch(`${URL_}/storage/v1/object/maps/${name}`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${KEY}`, 'content-type': kind[1], 'cache-control': 'max-age=31536000' }, body: bytes });
       } catch (e) { off = 'the picture store could not be reached.'; throw new Error(`Pictures cannot be added: ${off}`); }
-      if (!r.ok && r.status !== 409) {
+      const said = r.ok ? '' : await r.text().catch(() => '');
+      if (!r.ok && r.status !== 409 && !/Duplicate|already exists/i.test(said)) {
         off = r.status === 404 || r.status === 400 || r.status === 403 ? 'picture storage is not switched on for this site yet.' : `the picture store said ${r.status}.`;
         throw new Error(`Pictures cannot be added: ${off}`);
       }
