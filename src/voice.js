@@ -68,7 +68,9 @@ class Job {
     for (;;) {
       if (i < this.chunks.length) { yield this.chunks[i++]; continue; }
       if (this.done) { if (this.error) throw this.error; return; }
-      await new Promise((r) => this.waiters.push(r));
+      // never hang a scene on a stuck voice: give up after 30 s without new audio
+      const ok = await Promise.race([new Promise((r) => this.waiters.push(() => r(true))), new Promise((r) => setTimeout(() => r(false), 30000))]);
+      if (!ok && i >= this.chunks.length && !this.done) throw new Error('The voice engine stopped responding.');
     }
   }
 }
