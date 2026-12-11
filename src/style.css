@@ -52,6 +52,7 @@ label.inline input { flex: 1; padding: 0; accent-color: var(--gold); }
 .card { background: linear-gradient(180deg, #211a14, #18130f); border: 1px solid var(--line); border-radius: 16px; padding: 22px; width: min(340px, 92vw); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
 .card.narrow { width: min(380px, 94vw); }
 .card h2 { font-size: 20px; margin-bottom: 6px; }
+.card.feature { border-color: #6b5530; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(217, 183, 121, 0.15); }
 .card p { color: var(--muted); margin: 0 0 16px; }
 .card .btn.big { width: 100%; margin-top: 14px; }
 #join input { text-transform: uppercase; letter-spacing: 0.3em; font-family: Cinzel, serif; font-size: 18px; text-align: center; }

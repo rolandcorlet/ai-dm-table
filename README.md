@@ -1,6 +1,38 @@
 # AI Dungeon Master Table
 
-A shared online tabletop:
+Two ways to play, from the front page:
+
+## Campaign table (the full game)
+
+The **D&D 5e AI Director** from the Osmotic-Expanse repo (`dnd/director`), running on the web. Nothing to install.
+
+- **An AI Dungeon Master.** On the Director tab choose an AI (Gemini, Claude, OpenAI, OpenRouter, Groq, Ollama, LM Studio and more), paste a key, press Test, then pick Co-pilot (you approve each turn) or Auto.
+- **Campaigns.** The Ashen Crown of Sundermark (levels 1 to 10), The Lantern of Thornwick Ford (1 to 3), or a blank campaign with your own story seeds.
+- **Characters.** Players join on their phones (QR code), pick a ready-made hero or build one in six steps, and level up as they go.
+- **A rules Engine** that owns every number: checks, saves, initiative, attacks, spells and slots, conditions, death saves, rests, XP.
+- **3D physics dice** tumble across every screen for each d20 the Engine rolls.
+- **Kokoro voice** reads the narration, running in the browser. On the Voice tab, "A speech server" with a blank address means Kokoro in this browser; type an address to use your own speech server.
+- **Three screens:** the DM's console (`/director.html`), players (`/player.html`) and a shared table or TV screen (`/table.html`).
+
+How it runs: the game lives in the **DM's browser tab**. That tab is the "server": it holds the Engine, the saved game and the AI key, and talks to the AI. Other screens reach it through Supabase Realtime. So the DM's tab has to stay open while you play, and the game is saved in that browser (use the Saves tab to keep copies, or its Supabase backup).
+
+Not in the web version yet (they need the desktop Director): the Books tab's PDF and campaign converter, your private book library, and uploading map pictures.
+
+### Keeping the Director up to date
+
+`director/` is a straight copy of these parts of `Osmotic-Expanse/dnd/director`: `engine/`, `brain/`, `public/*.js|css`, `data/adventures/`, `slots.js`, `mapfiles.js`, plus `dnd/data/srd.engine.json`. The avatar heads are in `public/avatar/`. None of those files are edited here. To update, copy them across again. What makes them run in a browser is in `campaign/`:
+
+- `campaign/host.js`: the Director's `server.js` without the web server, for the DM's tab
+- `campaign/boot.js`: starts each screen, answers the screens' server calls, adds the 3D dice, Kokoro and the QR button
+- `campaign/link.js`: messages between screens (large ones are sent in pieces)
+- `campaign/shims/`: stand-ins for Node's file system (kept in the browser's IndexedDB), path and crypto
+- `vite.config.js`: the small plugin that wires those in
+
+Rules content comes from the System Reference Document 5.1 by Wizards of the Coast LLC, licensed CC-BY-4.0.
+
+## Quick table (dice, fog and narrator only)
+
+A lighter shared tabletop with no rules or characters:
 
 - **3D physics dice.** d4, d6, d8, d10, d12, d20 and d100, simulated with Rapier (compiled to WASM) and drawn with Three.js. They tumble across the map on every screen.
 - **Fog of war.** The DM paints the fog away or back with a brush, and players watch it lift in real time.

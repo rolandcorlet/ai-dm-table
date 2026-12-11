@@ -1,0 +1,12 @@
+.cwait { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; background: #14110e; color: #efe4cc; font-family: Georgia, serif; }
+.cwait h2 { color: #d4a84a; margin: 0; }
+.cwait a { color: #d4a84a; }
+.cdice { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.cdice canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cinvite { position: fixed; right: 10px; bottom: 64px; z-index: 40; background: #1b1612; color: #d4a84a; border: 1px solid #5a4733; border-radius: 99px; padding: 6px 12px; font: 600 12px system-ui, sans-serif; cursor: pointer; opacity: 0.85; }
+.cinvite:hover { opacity: 1; }
+dialog.cqr { background: #f3e7c9; color: #1a1410; border: 0; border-radius: 16px; padding: 22px; text-align: center; max-width: 92vw; font-family: system-ui, sans-serif; }
+dialog.cqr::backdrop { background: rgba(0, 0, 0, 0.7); }
+dialog.cqr canvas { display: block; margin: 12px auto; border-radius: 8px; max-width: 100%; height: auto !important; }
+dialog.cqr .u { font-size: 12px; word-break: break-all; color: #5a4733; }
+dialog.cqr button { margin-top: 8px; padding: 9px 18px; border-radius: 10px; border: 1px solid #c49a55; background: #d9b779; font-weight: 600; cursor: pointer; }

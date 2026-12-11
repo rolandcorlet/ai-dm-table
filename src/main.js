@@ -39,31 +39,40 @@ function landing() {
         <p>A shared tabletop: real-physics dice, a fog-of-war map you reveal live, and a narrator who does the voices. Players join from their phones.</p>
       </div>
       <div class="cards">
-        <div class="card">
-          <h2>Run a game</h2>
-          <p>Open this on the laptop or TV everyone can see.</p>
-          <button class="btn primary big" id="create">Start a new table</button>
+        <div class="card feature">
+          <h2>Run a campaign</h2>
+          <p>The full game: an AI Dungeon Master (or you) runs a D&amp;D 5e campaign. Players build characters on their phones, and the rules engine handles rolls, fights, spells and levelling up.</p>
+          <button class="btn primary big" id="campaign">Start a campaign table</button>
         </div>
         <div class="card">
           <h2>Join a game</h2>
           <p>Got a table code? Or just scan the DM's QR code.</p>
           <form id="join" class="row">
-            <input id="code" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
+            <input id="code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
             <button class="btn big">Join</button>
           </form>
         </div>
+        <div class="card">
+          <h2>Quick table</h2>
+          <p>Just dice, a fog-of-war map and a narrator, with no rules or characters.</p>
+          <button class="btn big" id="create">Start a quick table</button>
+        </div>
       </div>
-      <p class="fine">${usingSupabase ? 'Online multiplayer is on.' : 'Local mode: Supabase is not set up, so only tabs on this computer can see each other.'}</p>
+      <p class="fine">${usingSupabase ? 'Online multiplayer is on.' : 'Local mode: Supabase is not set up, so only tabs on this computer can see each other.'}<br>Rules content from the System Reference Document 5.1 by Wizards of the Coast LLC, CC-BY-4.0.</p>
     </div>`);
   document.getElementById('app').replaceChildren(el);
   $('#create', el).onclick = () => {
     const code = Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
     location.search = `?room=${code}&dm=${rid(10)}`;
   };
+  const letters = (n) => Array.from({ length: n }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+  // Campaign tables have five-letter codes and quick tables four, so a typed code finds the right kind.
+  $('#campaign', el).onclick = () => { location.href = `/director.html?t=${letters(5)}&key=${rid(6).toUpperCase()}`; };
   $('#join', el).onsubmit = (e) => {
     e.preventDefault();
     const code = $('#code', el).value.toUpperCase().replace(/[^A-Z]/g, '');
-    if (code.length >= 4) location.search = `?room=${code}`;
+    if (code.length === 5) location.href = `/player.html?t=${code}`;
+    else if (code.length === 4) location.search = `?room=${code}`;
   };
 }
 

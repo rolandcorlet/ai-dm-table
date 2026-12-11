@@ -128,6 +128,13 @@ export class KokoroEngine {
     this.worker.postMessage({ type: 'speak', id, text: line.text, voice: cast.kokoro, speed: cast.speed });
     return job;
   }
+  /** One piece of text in a named Kokoro voice (no cast lookup). */
+  requestRaw(text, voice, speed = 1) {
+    const id = ++this.seq, job = new Job();
+    this.jobs.set(id, job);
+    this.worker.postMessage({ type: 'speak', id, text, voice, speed });
+    return job;
+  }
   cancelAll() {
     if (!this.worker) return;
     this.worker.postMessage({ type: 'cancel', ids: [...this.jobs.keys()] });
