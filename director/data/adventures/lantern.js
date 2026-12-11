@@ -30,9 +30,9 @@ export default {
       read: 'A low, smoky common room with a fire at one end and a long bar at the other. Farmers sit close together, talking in whispers. Through the shutters you can see the empty iron hook above the ford where the lantern used to hang, and beyond it the grey wall of fog lying along the river.',
       notes: 'Start here. Let the characters meet each other and the village. Reeve Tobias Wren offers 25 gp to each character to bring back the lantern, and 25 more each if they find the missing. Old Bren the lamplighter was knocked down when the lantern was taken two nights ago: he saw "little green devils with a big furry brute" carrying it up the Mill Road toward the old watchtower. Marta Hale\'s daughter Nell is one of the missing (taken on the road, not by the fog). The fog itself is the work of the Pale Brother in the drowned chapel; it thins whenever the lantern is near.',
       npcs: [
-        { name: 'Reeve Tobias Wren', who: 'the village headman, tired and frightened', voice: 'clipped and formal, keeps rubbing his spectacles', wants: 'the lantern back before the village panics' },
-        { name: 'Marta Hale', who: 'the innkeeper', voice: 'warm, blunt, voice cracks when she speaks of Nell', wants: 'her daughter Nell home' },
-        { name: 'Old Bren', who: 'the lamplighter, bruised and bandaged', voice: 'slow, superstitious, full of old sayings', wants: 'the lantern lit again; he knows the fog fears its flame' },
+        { name: 'Reeve Tobias Wren', who: 'the village headman, tired and frightened', voice: 'clipped and formal, keeps rubbing his spectacles', wants: 'the lantern back before the village panics', knows: ['The Lantern of the Ford was taken from its post two nights ago.', 'He offers 25 gp to each character to bring the lantern back, and 25 more each if they find the missing.'], secret: 'He can afford more: pressed, he goes to 40 gp each.' },
+        { name: 'Marta Hale', who: 'the innkeeper', voice: 'warm, blunt, voice cracks when she speaks of Nell', wants: 'her daughter Nell home', knows: ['Her daughter Nell is one of the missing.', 'She gives the party a potion of healing "for Nell, if she is hurt".'] },
+        { name: 'Old Bren', who: 'the lamplighter, bruised and bandaged', voice: 'slow, superstitious, full of old sayings', wants: 'the lantern lit again; he knows the fog fears its flame', knows: ['He was knocked down when the lantern was taken two nights ago.', 'He saw "little green devils with a big furry brute" carrying it up the Mill Road toward the old watchtower.', 'The fog fears the lantern\'s flame: it thins whenever the lantern is near.'] },
       ],
       checks: [
         { skill: 'insight', dc: 10, find: 'The Reeve is hiding that he can afford more: he will go to 40 gp each if pressed.' },
@@ -40,6 +40,11 @@ export default {
         { skill: 'investigation', dc: 12, find: 'Small muddy bare footprints and one set of huge clawed ones lead from the lantern post up the Mill Road.' },
       ],
       treasure: 'Marta gives the party a healing potion (potion of healing) "for Nell, if she is hurt".',
+      clues: [
+        { text: 'Old Bren saw "little green devils with a big furry brute" carry the lantern up the Mill Road toward the old watchtower.', leads: 'mill-road' },
+        { text: 'Small muddy bare footprints and one set of huge clawed ones lead from the lantern post up the Mill Road.', leads: 'mill-road' },
+        { text: 'The lantern was blessed by a priest of the old river god a century ago; the drowned chapel in the marsh was that god\'s shrine.', leads: 'chapel' },
+      ],
       exits: [{ to: 'mill-road', label: 'the Mill Road north, toward the hills and the old watchtower' }, { to: 'causeway', label: 'the causeway path south-east into the Greyfen' }],
       // The adventure's own rules: the Engine carries them out by itself (engine/triggers.js).
       rules: [
@@ -64,6 +69,12 @@ export default {
         { skill: 'survival', dc: 10, find: 'A girl\'s shoe in the ditch, and drag marks heading up toward the tower.' },
       ],
       treasure: 'The goblins carry 9 sp and a crude map scratched on bark showing the tower and a path down to "the wet church".',
+      clues: [
+        { text: 'A captured goblin (Snik) trades what it knows for its life: Grisk the bugbear took the lantern because "the pale man in the marsh pays silver for it".', leads: 'watchtower' },
+        { text: 'Snik also says "the girl" is kept in the tower.', leads: 'watchtower' },
+        { text: 'A girl\'s shoe in the ditch, and drag marks heading up toward the tower.', leads: 'watchtower' },
+        { text: 'The goblins\' map scratched on bark shows the tower and a path down to "the wet church".', leads: 'chapel' },
+      ],
       exits: [{ to: 'thornwick', label: 'back down to Thornwick Ford' }, { to: 'tower-gate', label: 'up the switchback path to the watchtower' }],
       rules: [
         { id: 'ambush', when: 'fail perception', do: 'fight', surprise: 'party', say: 'Nobody spotted the scouts: they burst out of the mill with surprise.' },
@@ -105,7 +116,7 @@ export default {
       read: 'Inside, the tower is one tall room open to the sky, its floors long rotted away. A huge, shaggy figure with a morning star sits on a throne made of a cart seat. Behind him, chained to a ring in the wall, a young woman looks up at you. Beside her, wrapped in sacking, something brass catches the firelight.',
       notes: 'Grisk the bugbear and one goblin. Grisk fights to the death unless reduced below half his hit points with the goblin already down: then he offers to "sell" the lantern and the girl and flee. Nell Hale (a commoner) is chained (the key is on Grisk). The lantern is here, unlit. Lighting it (any fire, an action) makes a warm golden light in a 30-foot radius; the fog never enters that light, and undead in it have disadvantage on attack rolls. Milestone: when Nell is freed and the lantern recovered, award 300 XP to each character (they reach 2nd level). A letter on the throne, written in a careful hand, reads: "Bring the lamp to the chapel on the third night. The Brother pays in silver and in mercy. -- A."',
       foes: [{ monster: 'bugbear', count: 1, name: 'Grisk', note: 'the bugbear chief, on his cart-seat throne', zone: 'throne' }, { monster: 'goblin', count: 1, name: 'Goblin guard', zone: 'chained-wall' }],
-      npcs: [{ name: 'Nell Hale', who: 'the innkeeper\'s daughter, chained to the wall', voice: 'scared but sharp; she listened to everything', wants: 'to go home; she heard Grisk say the "pale brother" wants the lantern to "wake the drowned"' }],
+      npcs: [{ name: 'Nell Hale', who: 'the innkeeper\'s daughter, chained to the wall', voice: 'scared but sharp; she listened to everything', wants: 'to go home; she heard Grisk say the "pale brother" wants the lantern to "wake the drowned"', knows: ['She listened to everything: she heard Grisk say the "pale brother" wants the lantern to "wake the drowned".'] }],
       checks: [{ skill: 'investigation', dc: 10, find: 'A loose stone behind the throne hides Grisk\'s hoard.' }],
       treasure: 'Grisk\'s hoard: 35 gp, a silver locket (10 gp), and a potion of healing. The Lantern of the Ford.',
       // Things to use here (use_object; the DM's "Use" on the Adventure tab).
@@ -113,6 +124,10 @@ export default {
         { name: 'Lantern', note: 'the Lantern of the Ford, wrapped in sacking by the chained wall; unlit' },
         { name: 'Chains', note: 'Nell\'s chains on the wall ring; Grisk carries the key' },
         { name: 'Loose stone', note: 'behind the throne: Grisk\'s hoard' },
+      ],
+      clues: [
+        { text: 'The letter on the throne: "Bring the lamp to the chapel on the third night. The Brother pays in silver and in mercy. -- A."', leads: 'chapel' },
+        { text: 'Nell heard Grisk say the "pale brother" wants the lantern to "wake the drowned".', leads: 'sanctum' },
       ],
       exits: [{ to: 'tower-gate', label: 'out to the yard' }, { to: 'causeway', label: 'the goat path down the far side of the crag to the Greyfen (the goblins\' route to the chapel)' }],
       rules: [
@@ -140,6 +155,9 @@ export default {
         { skill: 'survival', dc: 13, find: 'You keep to the causeway through the fog.' },
         { skill: 'perception', dc: 13, find: 'The pale lights move together, like lanterns carried by people walking very slowly toward the chapel.' },
       ],
+      clues: [
+        { text: 'Pale lights move together in the fog, like lanterns carried by people walking very slowly toward the chapel.', leads: 'chapel' },
+      ],
       exits: [{ to: 'thornwick', label: 'back along the causeway to Thornwick Ford' }, { to: 'chapel', label: 'onward to the drowned chapel, a dark shape in the fog' }],
       rules: [
         { id: 'lantern-light', when: 'enter', if: 'has lantern of the ford', do: 'say', say: 'Lit and held high, the Lantern of the Ford parts the fog: the causeway is plain to follow, with no Survival checks needed.' },
@@ -161,6 +179,10 @@ export default {
       checks: [
         { skill: 'medicine', dc: 10, find: 'They were drowned, then raised: their lungs are full of marsh water.' },
         { skill: 'religion', dc: 12, find: 'The altar\'s symbol, a wave over an open eye, belongs to the old river god. Someone has painted over it with a pale hand.' },
+      ],
+      clues: [
+        { text: 'The dead here were drowned, then raised: their lungs are full of marsh water.', leads: 'sanctum' },
+        { text: 'The altar\'s symbol of the old river god, a wave over an open eye, has been painted over with a pale hand.', leads: 'sanctum' },
       ],
       exits: [{ to: 'causeway', label: 'back out onto the causeway' }, { to: 'crypt', label: 'down the stair into the crypt' }],
       rules: [
@@ -204,9 +226,13 @@ export default {
       read: 'A round chamber, dry, lit by green candles. In the centre a pool of still black water reflects nothing. Before it kneels a gaunt man in a grey robe painted with white hands, chanting. Two skeletons stand guard behind him, and along the walls, bound and gagged, are the last of the missing villagers. He stops, rises, and smiles at you without warmth. "You brought it," he says, looking at the lantern. "Good. The drowned have waited a long time for the light."',
       notes: 'Brother Aldane, the Pale Brother (a cult fanatic), with two skeletons. He wants the lantern: lit over the pool by his hand, its flame would raise every body ever drowned in the Greyfen. He will bargain ("give me the lantern and your friends walk free") and lie. He fights from behind the skeletons, opening with hold person on the strongest-looking character and then spiritual weapon. If brought below 10 hit points he tries to leap into the pool, which is only 6 feet deep. Freeing the four villagers (Cobb the miller, Ada, Jory and Tam) ends the fog for good once the lantern is lit and rehung over the ford. Milestone: award 300 XP each for defeating him and freeing the villagers. The party should be 3rd level by now (the Engine fits the fight to the party there is).',
       foes: [{ monster: 'cult-fanatic', count: 1, name: 'Brother Aldane', note: 'the Pale Brother, kneeling by the pool', zone: 'far-side' }, { monster: 'skeleton', count: 2, name: 'Sanctum skeleton', zone: 'far-side' }],
-      npcs: [{ name: 'Brother Aldane', who: 'the Pale Brother, a cult fanatic of a nameless drowned power', voice: 'soft, patient, never raises his voice, calls everyone "child"', wants: 'the lantern lit over his pool to raise the drowned dead' }],
+      npcs: [{ name: 'Brother Aldane', who: 'the Pale Brother, a cult fanatic of a nameless drowned power', voice: 'soft, patient, never raises his voice, calls everyone "child"', wants: 'the lantern lit over his pool to raise the drowned dead', secret: 'What the lantern is for: lit over his pool by his hand, its flame would raise every body ever drowned in the Greyfen. He bargains ("give me the lantern and your friends walk free") and lies.' }],
       checks: [{ skill: 'arcana', dc: 13, find: 'The pool is a gate for necromantic power, sealed only while the lantern burns over running water.' }],
       treasure: 'Aldane carries 22 gp, a dagger, and a journal naming the "A." of the letter (himself) and hinting at others of his order. A ring of keys frees the villagers.',
+      clues: [
+        { text: 'Aldane\'s journal names the "A." of the letter (himself) and hints at others of his order.' },
+        { text: 'Freeing the four villagers, and the lantern lit and rehung over the ford, ends the fog for good.', leads: 'thornwick' },
+      ],
       exits: [{ to: 'crypt', label: 'back through the iron door' }, { to: 'thornwick', label: 'the long walk home with the lantern, to rehang it over the ford (the ending)' }],
       rules: [
         { id: 'aldane-leaps', when: 'hurt', who: 'Brother Aldane', hp: 10, do: 'flee', say: 'Brought below 10 hit points, Aldane leaps into the black pool (only 6 feet deep: he can be dragged out alive).' },

@@ -45,8 +45,8 @@ export default {
       read: 'A hundred-foot stone bridge in the rain, slick and narrow, over a whitewater gorge. The tollhouse at the near end is a bonfire of splintered beams. At the far end a rusted iron portcullis blocks the road, its winch house beside it. Wagons are slewed across the span, horses rearing; goblins in iron masks pour out of the pines behind you and a scarred captain crouches over the overturned lead wagon.',
       notes: 'START HERE: the game opens mid-ambush. Reveal the raiders and start combat at once. The Iron Brand captain is prying the Iron Strongbox open; at the end of round 2 (or when below half hit points) the captain flees through the side postern gate with whatever it holds (monster_flees), leaving the three goblins to hold the bridge. Tick the burning bridge clock at the end of every round of the fight. When the raiders are beaten or surrender, the rain wins: the fire dies back, Halia\'s teamsters crank the gate up together (no roll needed once nobody is shooting at them), clear both clocks with the clock tool, and the wagons roll on toward Oakhurst. THREE METHODS: (A) fight across the bridge and break the rusted winch chain (AC 15, 15 hit points: tick the winch clock for every 5 damage) or crank it with a DC 14 Athletics check (fills it); (B) climb along the stone arches under the bridge (DC 12 Athletics or Acrobatics) to flank the winch house unseen and drop burning tollhouse beams on the raiders (2d6 fire to those beneath); (C) once the captain flees, the goblins are paid mercenaries, not fanatics: Command, Sleep or a DC 13 Intimidation makes them throw down their crossbows and talk. Halia Vance is wounded but fights on with her cane. THE THREE CLUES (found in the wreckage once the fight ends, any order): 1) a waterproof wax-sealed ledger page listing shipments of "Alchemical Blasting Oil" through Blackreed Watermill downriver, signed with the initial "B"; 2) the Iron Strongbox has a false bottom holding a rubbing of a burial plaque from the Sunken Barrow of Saint Vane, marking where the First Runic Keystone rests; 3) the goblins\' iron masks bear the fresh maker\'s stamp of the old Ironfang copper mine, three miles north in the crags. When they find each clue, add its quest: "Follow the ledger signed B to the Blackreed Mill.", "Find out why the Iron Brand wants the Sunken Barrow of Saint Vane.", "Find the forge that stamps the Iron Brand masks: the old Ironfang mine." Captured goblins can confirm any one of these. Oakhurst is one mile past the bridge.',
       npcs: [
-        { name: 'Halia Vance', who: 'the caravan master, a tough human veteran with a silver-topped cane and an arrow in her shoulder', voice: 'clipped orders over the noise, never panics', wants: 'the strongbox kept and every wagon over the bridge' },
-        { name: 'Gex', who: 'a goblin raider in a branded iron mask, paid by the job', voice: 'whining, fast, bargains for his life', wants: 'to live, and to be paid by somebody' },
+        { name: 'Halia Vance', who: 'the caravan master, a tough human veteran with a silver-topped cane and an arrow in her shoulder', voice: 'clipped orders over the noise, never panics', wants: 'the strongbox kept and every wagon over the bridge', knows: ['Oakhurst is one mile past the bridge.', 'The Iron Strongbox holds the caravan\'s pay chest.'] },
+        { name: 'Gex', who: 'a goblin raider in a branded iron mask, paid by the job', voice: 'whining, fast, bargains for his life', wants: 'to live, and to be paid by somebody', knows: ['With their captain gone the goblins are paid mercenaries, not fanatics.', 'A captured goblin can confirm any one of the three leads: Blackreed Mill, the Sunken Barrow of Saint Vane, or the old Ironfang mine.'] },
       ],
       checks: [
         { skill: 'athletics', dc: 14, find: 'The rusted winch chain grinds round: the portcullis rises.' },
@@ -72,6 +72,11 @@ export default {
         { id: 'goblins-yield', when: 'succeed intimidation', if: 'down Iron Brand captain', do: 'flee', target: 'Iron Brand goblin', say: 'With their captain gone, the goblins throw down their crossbows and beg to talk.' },
         { id: 'caravan-saved', when: 'cleared', do: 'quest', quest: 'highbridge', say: 'The raiders are beaten: the rain wins, the fire dies back and the teamsters crank the gate up. Clear both clocks.' },
       ],
+      clues: [
+        { text: 'A wax-sealed ledger page listing shipments of "Alchemical Blasting Oil" through Blackreed Watermill downriver, signed with the initial "B".', leads: 'blackreed' },
+        { text: 'The Iron Strongbox has a false bottom holding a rubbing of a burial plaque from the Sunken Barrow of Saint Vane, marking where the First Runic Keystone rests.', leads: 'barrow-crypt' },
+        { text: 'The goblins\' iron masks bear the fresh maker\'s stamp of the old Ironfang copper mine, three miles north in the crags.', leads: 'ironfang' },
+      ],
       exits: [{ to: 'oakhurst', label: 'the King\'s Way, one mile on to Oakhurst' }],
     },
     {
@@ -79,11 +84,11 @@ export default {
       read: 'A stockaded frontier town of six hundred souls in a bowl of pines. Smoke rises from the Anvil & Ember forge; the Boar & Barrel inn glows warm behind rain-streaked glass; a little whitewashed Shrine of the Dawn stands on the hill. Above the square looms Thorne Keep, the bailiff\'s fortified manor, its gates shut.',
       notes: 'THE HUB of Act I. The party can take the three leads in any order; Halia pays 50 gp for each node cleared and gives free rooms at the Boar & Barrel. Father Lucan heals for free and knows the legend: two hundred years ago the red dragon warlord Vaeloryx the Ash-King was slain, his soul bound in the Ashen Crown beneath the dwarven fortress of Cinderhelm, behind Three Runic Keystone Seals; he also teaches the dawn hymn that matters in the barrow. Bailiff Cedric Thorne is the traitor "B" (blackmailed over gambling debts by Lord Malakor Vane): he is pompous and helpful, twists his signet ring when lied to or pressed (DC 14 Insight notices; DC 16 he is terrified of someone). Do not let him be exposed without proof. Torgga Ironvein\'s clan anvil was stolen; if the party brings it back from Ironfang she reforges Iron Brand steel into +1 weapons (one for each character, at level 3 or 4). Once two of the three nodes are done, or the proof against Thorne is found, add the quest "Bring Bailiff Cedric Thorne to justice." and Thorne Keep opens up as the Act I climax. A long rest at the inn is safe until Thorne is exposed; after that, his guards may try something.',
       npcs: [
-        { name: 'Halia Vance', who: 'caravan master and head of the Miners\' Exchange, LN human veteran', voice: 'dry, pragmatic, taps her cane when she is thinking', wants: 'whoever is selling out her caravans; she already suspects the bailiff takes bribes' },
-        { name: 'Father Lucan', who: 'elderly, half-blind priest of the Shrine of the Dawn, NG', voice: 'gentle, slow, quotes hymns', wants: 'the robbed graves put right; he wrote to an old pupil that "the graves are being robbed from the inside"' },
-        { name: 'Bailiff Cedric Thorne', who: 'the appointed town magistrate, LE human noble, secretly the traitor "B"', voice: 'pompous and over-friendly, twists his signet ring', wants: 'his debts gone and the party far away, chasing anything but him' },
-        { name: 'Torgga Ironvein', who: 'master smith of the Anvil & Ember, LG dwarf of the lost Clan Ironvein', voice: 'gruff, few words, hammer never still', wants: 'her clan\'s stolen smithing anvil back' },
-        { name: 'Mags Underbridge', who: 'landlady of the Boar & Barrel, a broad halfling who hears every rumour', voice: 'loud, motherly, gossip by the bucket', wants: 'paying guests and somebody to do something about the mill' },
+        { name: 'Halia Vance', who: 'caravan master and head of the Miners\' Exchange, LN human veteran', voice: 'dry, pragmatic, taps her cane when she is thinking', wants: 'whoever is selling out her caravans; she already suspects the bailiff takes bribes', knows: ['She pays 50 gp for each lead cleared, and gives free rooms at the Boar & Barrel.', 'Someone is selling out her caravans; she already suspects the bailiff takes bribes.'] },
+        { name: 'Father Lucan', who: 'elderly, half-blind priest of the Shrine of the Dawn, NG', voice: 'gentle, slow, quotes hymns', wants: 'the robbed graves put right; he wrote to an old pupil that "the graves are being robbed from the inside"', knows: ['The legend: two hundred years ago the red dragon warlord Vaeloryx the Ash-King was slain, his soul bound in the Ashen Crown beneath the dwarven fortress of Cinderhelm, behind Three Runic Keystone Seals.', 'One of the Keystones rests in the Sunken Barrow of Saint Vane.', '"The graves are being robbed from the inside."', 'He heals for free, and teaches the dawn hymn that matters in the barrow.'] },
+        { name: 'Bailiff Cedric Thorne', who: 'the appointed town magistrate, LE human noble, secretly the traitor "B"', voice: 'pompous and over-friendly, twists his signet ring', wants: 'his debts gone and the party far away, chasing anything but him', secret: 'He is the traitor "B", blackmailed over gambling debts by Lord Malakor Vane. It comes out only with proof: the promissory note at the mill, the dying hobgoblin at the barrow, or his own nerves under Insight (he twists his signet ring when lied to or pressed; he is terrified of someone).' },
+        { name: 'Torgga Ironvein', who: 'master smith of the Anvil & Ember, LG dwarf of the lost Clan Ironvein', voice: 'gruff, few words, hammer never still', wants: 'her clan\'s stolen smithing anvil back', knows: ['Her clan\'s smithing anvil was stolen.', 'If the party brings it back from Ironfang she reforges Iron Brand steel into +1 weapons, one for each character.'] },
+        { name: 'Mags Underbridge', who: 'landlady of the Boar & Barrel, a broad halfling who hears every rumour', voice: 'loud, motherly, gossip by the bucket', wants: 'paying guests and somebody to do something about the mill', knows: ['River Rats from Blackreed Mill drink at the Boar & Barrel on credit the bailiff pays.'] },
       ],
       checks: [
         { skill: 'insight', dc: 14, find: 'Thorne twists his signet ring whenever the ambush or Blackreed comes up: he is hiding something.' },
@@ -96,6 +101,12 @@ export default {
         { id: 'safe-in-oakhurst', when: 'enter', do: 'quest', quest: 'safely into oakhurst' },
         // The prologue's milestone: the leads from the hub are written for 2nd-level characters (26 Nov).
         { id: 'milestone', when: 'quest safely into oakhurst', do: 'xp', level: 2, say: 'The caravan is safe in Oakhurst: every character reaches 2nd level.' },
+      ],
+      clues: [
+        { text: 'River Rats from Blackreed Mill drink here on credit the bailiff pays.', leads: 'blackreed' },
+        { text: 'Father Lucan\'s legend: the Three Runic Keystones seal the Ashen Crown in Cinderhelm; one rests in the Sunken Barrow of Saint Vane.', leads: 'barrow-crypt' },
+        { text: 'Torgga Ironvein\'s clan anvil was stolen: it is at the Ironfang foundry.', leads: 'ironfang' },
+        { text: 'Thorne twists his signet ring whenever the ambush or Blackreed comes up: he is hiding something.', leads: 'thorne-keep' },
       ],
       exits: [
         { to: 'blackreed', label: 'downriver along the Silverrun to Blackreed Mill' },
@@ -110,7 +121,7 @@ export default {
       read: 'An abandoned watermill leans over the Silverrun, its great wheel still turning in the race. Lamplight leaks from a bunkhouse built against the mill, and a rowing boat is tied below the sluice. Somewhere under the wheel, something wet scrapes against iron bars.',
       notes: 'NODE A (level 2). The River Rats, smugglers in Thorne\'s pay: five bandits and their leader Riven the Eelskin (a spy). A sluice crawler is caged under the waterwheel sluice (it is not placed: if the party frees it, add_monsters ac-sluice-crawler named "Sluice crawler", or carrion-crawler if the DM\'s book library is installed; it attacks whoever is nearest). THREE METHODS: infiltration (swim in through the underwater mill-wheel intake, DC 12 Athletics; or creep across the roof shingles, DC 12 Stealth); deception (pose as buyers using the wax-sealed ledger page from the bridge, DC 12 Deception; Riven tests them with a question about "B"); sabotage (release the caged crawler into the bunkhouse: it fights the bandits; use deal_damage on them as it does). THE THREE CLUES: 1) crates of dwarven blasting powder stamped for delivery to the Ironfang foundry, "to open Saint Vane\'s Barrow"; 2) a signed promissory note in Bailiff Cedric Thorne\'s handwriting ordering the ambush of Halia\'s caravan (the proof against Thorne); 3) a map of a secret drainage tunnel that runs straight into the basement of Thorne Keep. Riven, if taken alive, will trade the name "Thorne" for her freedom. ' + MILESTONE(2, 300),
       npcs: [
-        { name: 'Riven the Eelskin', who: 'leader of the River Rats, a wiry spy in an oilskin coat', voice: 'soft, mocking, always half a smile', wants: 'to get out of this alive and rich; loyal to coin, not to Thorne' },
+        { name: 'Riven the Eelskin', who: 'leader of the River Rats, a wiry spy in an oilskin coat', voice: 'soft, mocking, always half a smile', wants: 'to get out of this alive and rich; loyal to coin, not to Thorne', knows: ['She tests anyone posing as a buyer with a question about "B".'], secret: 'Her paymaster\'s name: taken alive, she trades the name "Thorne" for her freedom.' },
       ],
       checks: [
         { skill: 'athletics', dc: 12, find: 'The underwater intake leads up into the mill floor, unseen.' },
@@ -130,6 +141,11 @@ export default {
         { id: 'mill-taken', when: 'cleared', do: 'quest', quest: 'blackreed' },
         { id: 'milestone', when: 'quest blackreed', do: 'xp', level: 2 },
       ],
+      clues: [
+        { text: 'Crates of dwarven blasting powder stamped for delivery to the Ironfang foundry, "to open Saint Vane\'s Barrow".', leads: 'ironfang' },
+        { text: 'A signed promissory note in Bailiff Cedric Thorne\'s handwriting ordering the ambush of Halia\'s caravan: the proof against Thorne.', leads: 'thorne-keep' },
+        { text: 'A map of a secret drainage tunnel that runs straight into the basement of Thorne Keep.', leads: 'thorne-keep' },
+      ],
       exits: [{ to: 'oakhurst', label: 'back upriver to Oakhurst' }, { to: 'thorne-keep', label: 'the secret drainage tunnel into the basement of Thorne Keep (with the map)' }],
     },
     {
@@ -137,7 +153,7 @@ export default {
       read: 'A half-drowned stone abbey rises from the reeds of the Greyfen, its bell tower leaning. Inside, the upper crypt is a forest of broken pillars. Torchlight and shouting: masked hobgoblins with picks and shields stand back to back around a robed woman, while yellowed skeletons and a hunched, grey-skinned thing close in on them from the burial niches.',
       notes: 'NODE B (level 2-3). A three-way standoff: the last Iron Brand hobgoblin excavator and the cult fanatic Sister Morwen against two skeletons and a ghoul (the rest of both sides already lie broken on the crypt floor). They are fighting each other when the party arrives; let them (deal_damage between the sides as it goes). THREE METHODS: divide and conquer (let the undead and the excavators wear each other down, then mop up); bluff or bargain with Sister Morwen for a temporary truce (DC 13 Deception or Persuasion: she wants the Keystone and will betray the party in the sanctum); or simply fight. A dying hobgoblin confesses that Bailiff Thorne is preparing to open Oakhurst\'s gates to a warband (clue). Sister Morwen carries ciphered orders from Lord Malakor Vane naming the locations of the Second and Third Keystones (DC 13 Investigation or Arcana to decipher: Karak-Tor and Starfall Spire). The way down to the inner sanctum is a flooded stair.',
       npcs: [
-        { name: 'Sister Morwen', who: 'a cult fanatic of the Iron Brand, sent to dig out the First Keystone', voice: 'fervent, sing-song, calls Malakor "the Heir"', wants: 'the Keystone, and anyone she can use to get it' },
+        { name: 'Sister Morwen', who: 'a cult fanatic of the Iron Brand, sent to dig out the First Keystone', voice: 'fervent, sing-song, calls Malakor "the Heir"', wants: 'the Keystone, and anyone she can use to get it', secret: 'She will betray the party in the sanctum: any truce lasts only "until the Keystone is found". She carries ciphered orders from Lord Malakor Vane.' },
       ],
       checks: [
         { skill: 'deception', dc: 13, find: 'Sister Morwen agrees to a truce "until the Keystone is found".' },
@@ -154,6 +170,11 @@ export default {
       objects: [{ name: 'Burial niches', note: 'the old offerings' }],
       rules: [
         { id: 'offerings', when: 'use burial niches', do: 'give', gold: 40, item: 'Silver sun-disc', say: 'Among the burial offerings: 40 gp in old coins and a silver sun-disc.' },
+      ],
+      clues: [
+        { text: 'A dying hobgoblin confesses that Bailiff Thorne is preparing to open Oakhurst\'s gates to a warband.', leads: 'thorne-keep' },
+        { text: 'Sister Morwen\'s ciphered orders from Lord Malakor Vane, once deciphered, name where the Second and Third Keystones lie: the Dwarven Vault of Karak-Tor and Starfall Spire.', leads: 'karak-tor' },
+        { text: 'The way down to the inner sanctum is a flooded stair.', leads: 'barrow-sanctum' },
       ],
       exits: [{ to: 'barrow-sanctum', label: 'down the flooded stair to the inner sanctum' }, { to: 'oakhurst', label: 'back through the marsh to Oakhurst' }],
     },
@@ -179,7 +200,7 @@ export default {
       read: 'An old terraced copper mine has become a war-foundry. A great brick furnace chimney belches black smoke over the crags; mine-cart tracks hang on trestles between the terraces, over vats of glowing slag. Goblins in chains haul ore under the whip of a huge bugbear and his goblin whip-hand.',
       notes: 'NODE C (level 3). Taskmaster Kragg (a bugbear chief) runs it with a goblin whip-hand, his overseer; eight overworked goblins in chains do the work and do not fight for him. The goblin shaman Snikt is locked in a punishment cage on the top terrace. THREE METHODS: goblin uprising (free Snikt, DC 12 Sleight of Hand or Athletics on the cage, then DC 12 Persuasion: Snikt rallies the eight chained goblins to revolt against Kragg: they mob him and drag his whip-hand down, so remove the whip-hand with monster_flees and narrate the mob); demolition (alchemical blasting oil from the mill, or a DC 13 Investigation to find the cracked chimney flue, collapses the furnace chimney: 4d6 bludgeoning to everyone on the lower terrace, DC 13 Dexterity save for half); frontal assault across the suspended mine-cart tracks and slag vats (falling into a slag vat is 3d6 fire). Snikt is an NPC, not a monster: he becomes a friend in Oakhurst if freed. CLUES AND REWARDS: Torgga Ironvein\'s stolen Clan Anvil (add the quest "Return the Clan Anvil to Torgga Ironvein."), and an iron war-map showing the Iron Brand\'s muster camps across the valley and a red mark on Thorne Keep. ' + MILESTONE(4, 2700),
       npcs: [
-        { name: 'Snikt', who: 'a goblin shaman in a punishment cage, clever and bitter', voice: 'hoarse whisper, talks about himself in the third person', wants: 'out, and Kragg humbled' },
+        { name: 'Snikt', who: 'a goblin shaman in a punishment cage, clever and bitter', voice: 'hoarse whisper, talks about himself in the third person', wants: 'out, and Kragg humbled', knows: ['Freed, he can rally the eight chained goblins to revolt against Kragg: they do not fight for him.'] },
         { name: 'Taskmaster Kragg', who: 'a bugbear chief with a chain whip', voice: 'slow, heavy, amused by pain', wants: 'his quota of masks and blades for the Iron Brand' },
       ],
       checks: [
@@ -198,6 +219,10 @@ export default {
         { id: 'foundry-stopped', when: 'cleared', do: 'quest', quest: 'ironfang' },
         { id: 'milestone', when: 'quest ironfang', do: 'xp', level: 4 },
       ],
+      clues: [
+        { text: 'Torgga Ironvein\'s stolen Clan Anvil is here.', leads: 'oakhurst' },
+        { text: 'An iron war-map shows the Iron Brand\'s muster camps across the valley and a red mark on Thorne Keep.', leads: 'thorne-keep' },
+      ],
       exits: [{ to: 'oakhurst', label: 'down from the crags to Oakhurst' }],
     },
     {
@@ -206,7 +231,7 @@ export default {
       notes: 'NODE D, the Act I climax (level 4): the Night of Iron and Fire. Bailiff Cedric Thorne has locked himself in with his house guards and an Iron Brand strike team under Wyrm-Captain Drazhul, a half-red dragon veteran. THREE METHODS: rally the town (present the proof of Thorne\'s treason to Halia Vance: the town militia storms the front gates beside the party, which takes the house guards out of the fight; narrate the militia and remove the guards with monster_flees as the militia carries them off); sewer infiltration (the drainage tunnel map from the mill: DC 12 Stealth to come up in the keep\'s vault, behind the defenders); a rooftop duel (confront Drazhul on the storm-lashed battlements; Drazhul honours a one-on-one challenge, DC 14 Intimidation or Persuasion, and his soldiers stand back). Thorne begs, bribes (200 gp and the keep\'s deeds) and blames Malakor; he knows Malakor\'s name and that the Iron Brand gathers at Cinderhelm. REWARD: the town deeds Thorne Keep to the party as their home base, and the Act I story is done. ' + MILESTONE(5, 6500) + ' Then Halia sends word to Brindol: Act II begins.',
       npcs: [
         { name: 'Wyrm-Captain Drazhul', who: 'a half-red dragon veteran of the Iron Brand, scarred and proud', voice: 'deep, formal, a warrior\'s courtesy', wants: 'a worthy fight, and the bailiff alive for Malakor' },
-        { name: 'Bailiff Cedric Thorne', who: 'the traitor "B", cornered', voice: 'shrill, wheedling, then sobbing', wants: 'to live' },
+        { name: 'Bailiff Cedric Thorne', who: 'the traitor "B", cornered', voice: 'shrill, wheedling, then sobbing', wants: 'to live', knows: ['Malakor\'s name, and that the Iron Brand gathers at Cinderhelm.'] },
       ],
       checks: [
         { skill: 'stealth', dc: 12, find: 'Up through the drainage tunnel into the vault, unseen.' },
@@ -231,6 +256,11 @@ export default {
         { id: 'guards-yield', when: 'down', who: 'Wyrm-Captain Drazhul', do: 'calm', target: 'Thorne\'s house guard', say: 'With the Wyrm-Captain down, Thorne\'s guards lower their spears: they were never paid enough for this.' },
         { id: 'milestone', when: 'quest thorne', do: 'xp', level: 5 },
       ],
+      clues: [
+        { text: 'Malakor\'s letter in Thorne\'s strongroom names Cinderhelm.', leads: 'cinderhelm' },
+        { text: 'Thorne, cornered, gives up Malakor\'s name and that the Iron Brand gathers at Cinderhelm.', leads: 'cinderhelm' },
+        { text: 'Halia sends word to Brindol, the valley capital.', leads: 'brindol' },
+      ],
       exits: [{ to: 'oakhurst', label: 'down to the town square' }],
     },
     // ------------------------------------------------------------------ Act II: Heroes of the realm
@@ -239,9 +269,9 @@ export default {
       read: 'Brindol\'s grey walls climb a hill above the Silverrun, banners snapping over the gatehouse. Inside, the streets are full of soldiers drilling, refugees from the outer farms and rumours of an iron army in the hills.',
       notes: 'THE HUB of Act II (levels 5 to 8). Add the quests: "Reach the Second Keystone in the Dwarven Vault of Karak-Tor.", "Save Starfall Spire and the Third Keystone.", "Deal with the Briarwood coven and its Blood-Ash Elixir.". The four factions: the Lords\' Council of Brindol (Lady Jarmaath: knighthoods, warhorses, troops); Clan Ironvein (Thane Durgan: wants Karak-Tor back, gives dwarven siege engineers and rune-forged armour for Act III); the Wardens of Starfall (Archmage Selari: griffon mounts and teleportation circles); and the Iron Brand Legion (Lord Malakor Vane, who sends his elite bounty hunters, the Ash Hounds, after the party). The nodes can be taken in any order. Tick the invasion clock once after each node the party finishes, and once for each long rest they spend idle; when it fills, Malakor attacks: move the party to Brindol\'s gates. The first night the party sleeps in Brindol, two Ash Hounds strike: add_monsters ac-ash-hound, count 2, named "Ash Hound". Each faction the party helps sends someone to fight at the gates and at Cinderhelm.',
       npcs: [
-        { name: 'Lady Jarmaath', who: 'head of the Lords\' Council, LG human knight', voice: 'measured, courteous, iron underneath', wants: 'Brindol held, and proof the party can be trusted with troops' },
-        { name: 'Thane Durgan Ironvein', who: 'exiled lord of Clan Ironvein, LG dwarf, Torgga\'s uncle', voice: 'booming, proud, swears by his ancestors', wants: 'the vault of Karak-Tor reclaimed' },
-        { name: 'Archmage Selari', who: 'warden of the Starfall observatory, CG high elf mage (here by sending-stone)', voice: 'quick, precise, worried for her apprentices', wants: 'her apprentices freed from Venyx' },
+        { name: 'Lady Jarmaath', who: 'head of the Lords\' Council, LG human knight', voice: 'measured, courteous, iron underneath', wants: 'Brindol held, and proof the party can be trusted with troops', knows: ['The Council pays 200 gp per Keystone secured, and a knighthood and warhorses for saving the Third.'], secret: 'She suspects a saboteur inside Brindol\'s walls.' },
+        { name: 'Thane Durgan Ironvein', who: 'exiled lord of Clan Ironvein, LG dwarf, Torgga\'s uncle', voice: 'booming, proud, swears by his ancestors', wants: 'the vault of Karak-Tor reclaimed', knows: ['Clan Ironvein wants Karak-Tor back; for it, the clan gives dwarven siege engineers and rune-forged armour.'] },
+        { name: 'Archmage Selari', who: 'warden of the Starfall observatory, CG high elf mage (here by sending-stone)', voice: 'quick, precise, worried for her apprentices', wants: 'her apprentices freed from Venyx', knows: ['Her apprentices are held hostage by Venyx at Starfall Spire.', 'The Wardens of Starfall can give griffon mounts and teleportation circles.'] },
       ],
       checks: [
         { skill: 'history', dc: 14, find: 'The three Keystones: one in Saint Vane\'s barrow, one in the Karak-Tor vault, one in Starfall Spire. All three open the vault of the Ashen Crown.' },
@@ -249,6 +279,11 @@ export default {
       ],
       clocks: [{ name: 'The invasion of Brindol', size: 8, global: true, note: 'Malakor attacks Brindol by night: go to Brindol\'s gates.' }],
       treasure: 'The Council pays 200 gp per Keystone secured; a knighthood and warhorses for saving the Third.',
+      clues: [
+        { text: 'The three Keystones: one in Saint Vane\'s barrow, one in the Karak-Tor vault, one in Starfall Spire. All three open the vault of the Ashen Crown.', leads: 'karak-tor' },
+        { text: 'Archmage Selari\'s apprentices are hostages at Starfall Spire, where the Third Keystone is.', leads: 'starfall' },
+        { text: 'The Briarwood coven brews the Blood-Ash Elixir.', leads: 'briarwood' },
+      ],
       exits: [
         { to: 'karak-tor', label: 'into the mountains to the Dwarven Vault of Karak-Tor' },
         { to: 'starfall', label: 'up the crystal mountain to Starfall Spire' },
@@ -278,6 +313,9 @@ export default {
         { id: 'keystone', when: 'use keystone', do: 'give', item: 'Second Runic Keystone', say: 'The Second Runic Keystone lifts from the vault\'s heart.' },
         { id: 'milestone', when: 'quest karak-tor', do: 'xp', level: 6 },
       ],
+      clues: [
+        { text: 'Secret dwarven slag-tunnels run from Karak-Tor to Cinderhelm: the magma-vent way in.', leads: 'cinderhelm' },
+      ],
       exits: [{ to: 'brindol', label: 'back down to Brindol' }],
     },
     {
@@ -303,13 +341,16 @@ export default {
         { id: 'venyx-flees', when: 'hurt', who: 'Venyx the Whisperer', do: 'flee', say: 'Vain to the last, Venyx will not die for Malakor: bleeding, he hurls himself off the spire and beats away into the clouds. The battle-mages give up.' },
         { id: 'milestone', when: 'quest starfall', do: 'xp', level: 7 },
       ],
+      clues: [
+        { text: 'Saving Starfall wins Selari\'s griffons: the sky-approach to Cinderhelm through the dragon-roost chimney.', leads: 'cinderhelm' },
+      ],
       exits: [{ to: 'brindol', label: 'back down the mountain to Brindol' }],
     },
     {
       id: 'briarwood', name: 'The Briarwood Hag Coven', region: 'Witchwater Bog', travelHours: 10, level: 7,
       read: 'Deep in Witchwater Bog a crooked cottage stands on roots like chicken legs, ringed by thornbushes hung with tiny bones. A cauldron the size of a cart bubbles in the yard, its smoke the colour of old blood, and three old women look up from it, smiling with too many teeth.',
       notes: 'NODE E3 (level 7). Auntie Grief (a night hag) and her two green hag sisters brew the Blood-Ash Elixir that Malakor needs to survive bonding with the Ashen Crown. THREE METHODS: strike a crooked fey bargain with Auntie Grief to taint the elixir (DC 15 Persuasion or Deception; she always asks a price: a memory, a name, a year of life, a favour owed); if they agree, add and complete the quest "Taint the Blood-Ash Elixir." (in Act III Malakor then has disadvantage on saves and loses 50 hit points, and the Crown sears him at the start of his second phase); steal the coven\'s Hag Eye (DC 15 Sleight of Hand or Stealth) to break their shared spellcasting; or ambush them. ' + MILESTONE(8, 34000),
-      npcs: [{ name: 'Auntie Grief', who: 'a night hag, eldest of the coven', voice: 'sweet as honey, calls everyone "duckling"', wants: 'a bargain that costs the other party more than they know' }],
+      npcs: [{ name: 'Auntie Grief', who: 'a night hag, eldest of the coven', voice: 'sweet as honey, calls everyone "duckling"', wants: 'a bargain that costs the other party more than they know', knows: ['The Blood-Ash Elixir is brewed for Malakor: he needs it to survive bonding with the Ashen Crown.', 'She always asks a price: a memory, a name, a year of life, a favour owed.'] }],
       checks: [
         { skill: 'persuasion', dc: 15, find: 'Auntie Grief agrees to taint the elixir, for a price.' },
         { skill: 'sleight-of-hand', dc: 15, find: 'The Hag Eye, a glass eye on a chain, is in your hand: the coven\'s shared magic breaks.' },
@@ -322,6 +363,9 @@ export default {
       treasure: 'The Hag Eye (if stolen). 3 Potions of Healing brewed by the coven (they work... probably). 400 gp in old coins in the cauldron ashes.',
       rules: [
         { id: 'milestone', when: 'quest briarwood', do: 'xp', level: 8 },
+      ],
+      clues: [
+        { text: 'The elixir binds a mortal to a dragon\'s soul; tainted, it would burn him from within.', leads: 'coronation' },
       ],
       exits: [{ to: 'brindol', label: 'out of the bog, back to Brindol' }],
     },
@@ -339,6 +383,9 @@ export default {
       rules: [
         { id: 'gates-held', when: 'cleared', do: 'quest', quest: 'gates' },
         { id: 'milestone', when: 'quest gates', do: 'xp', level: 9 },
+      ],
+      clues: [
+        { text: 'After the battle Lady Jarmaath gives the party command of the march on Cinderhelm.', leads: 'cinderhelm' },
       ],
       exits: [{ to: 'brindol', label: 'the city' }, { to: 'cinderhelm', label: 'the march north to Cinderhelm Peak' }],
     },

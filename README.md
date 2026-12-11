@@ -36,7 +36,9 @@ The AI can only run what it is shown, so the layout matters as much as the words
 - **Exits say where they go**: the place's name, the travel time, and whether the party has been there.
 - **Pasted rules text** is cut between paragraphs, never mid-sentence.
 
-The two built-in campaigns keep their own layout: their notes were not rewritten into `knows` and `clues`.
+- **The AI asks when a player's words are not clear** (`director/engine/unclear.js`, and "When it is not clear what a player means" in the instructions). "I attack" with several enemies and none named, a spell with no name, "let's go" with several ways on, "I open it" with several things to open, or words too thin to act on: the briefing lists it under NOT CLEAR YET with the choices the scene has, and the AI is told to ask one short question and stop, with no roll and no outcome on a guess. It is told not to ask when the meaning is plain, and to ask only once.
+
+Both built-in campaigns are in this layout too: The Lantern of Thornwick Ford (8 facts people know, 2 secrets, 14 clues) and The Ashen Crown of Sundermark (22 facts, 4 secrets, 25 clues). Every entry was taken from the campaign's own notes, people and checks; no story was added and the notes were left as they were. The versions before this are in the commit before "Both campaigns in the new layout".
 
 ### What the table remembers
 
@@ -55,16 +57,18 @@ The D&D Director now has the "cast" memory the Osmotic Expanse Director and the 
 |---|---|
 | `engine/ledger.js` | `cast.remember`, `cast.settle`, `cast.forget`; players' view of the cast |
 | `engine/rulecards.js` | new: the rules as rule cards, `findRules`, `rulesFor` |
+| `engine/unclear.js` | new: what a player said that cannot be acted on yet |
+| `data/adventures/lantern.js`, `ashen-crown.js` | `knows`, `secret` and `clues` added |
 | `brain/convert.js` | `partsFor` (each place from its own part of the source); `knows`, `secret`, `clues` asked for; rules text cut between paragraphs |
 | `docs/CONVERTER-PROMPT.md`, `docs/AUTHORING.md` | `knows`, `secret`, `clues` |
 | `brain/tools.js` | `remember` and `settle_thread` tools; `look_up_rules` answers from the rule cards |
-| `brain/director.js` | UNFINISHED BUSINESS and PEOPLE AND PLACES in the briefing; THE RULE BOOK ON WHAT WAS JUST TRIED; people's Knows and Hides; CLUES; exits with names |
-| `brain/instructions.md` | the section "The world remembers" |
+| `brain/director.js` | UNFINISHED BUSINESS and PEOPLE AND PLACES in the briefing; THE RULE BOOK ON WHAT WAS JUST TRIED; NOT CLEAR YET; people's Knows and Hides; CLUES; exits with names |
+| `brain/instructions.md` | the sections "The world remembers" and "When it is not clear what a player means" |
 | `brain/chronicle.js`, `brain/manager.js` | the chronicle returns a CAST list, which joins the memory; `recall` searches the cards |
 | `public/app.js` | Chronicle tab cards, "What the party knows", the Books tab's own-books card and two web hooks (`window.DND_WEB`, `window.DND_BOOK_PICTURE`) |
-| `test/cast.test.js`, `test/rulecards.test.js`, `test/layout.test.js` | new tests |
+| `test/cast.test.js`, `test/rulecards.test.js`, `test/layout.test.js`, `test/unclear.test.js` | new tests |
 
-`cd director && node --test` runs the Director's tests (261 pass). The changes to what the AI is told have **not** been run through the bench with a real model here: run `tools/bench.mjs` on your computer before trusting them in a long game.
+`cd director && node --test` runs the Director's tests (264 pass). The changes to what the AI is told have **not** been run through the bench with a real model here: run `tools/bench.mjs` on your computer before trusting them in a long game.
 
 What makes the Director run in a browser is in `campaign/`:
 
