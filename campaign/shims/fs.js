@@ -7,7 +7,7 @@ let db = null;
 let timer = null;
 
 // AI and voice settings are shared by every table opened in this browser.
-const GLOBAL = /\/(director|voice)\.json$/;
+const GLOBAL = /\/(director|voice|backup)\.json$/;
 const norm = (p) => {
   const s = String(p).replace(/\\/g, '/').replace(/\/+/g, '/').replace(/\/$/, '');
   const m = GLOBAL.exec(s);

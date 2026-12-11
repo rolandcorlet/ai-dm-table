@@ -1327,14 +1327,23 @@ function savesHtml() {
       <p class="small dim">Saves stay on this computer. The same name saves over the old one. An autosave of each game is kept every five minutes while you play. Loading a game replaces the one on the table; Undo brings it back.</p>
       <div class="scroll" data-scroll="slots">${S.slots === null ? '<div class="dim">Reading the saves…</div>' : slotsList || '<div class="empty">No saved games yet.</div>'}</div>
     </section>
-    <section class="card fill"><h3>Backup copy in Supabase<span class="right">${status}</span></h3>
+    ${C.web ? `<section class="card fill"><h3>Backup copy<span class="right">${status}</span></h3>
+      <p class="small dim">Every save, and the autosave every five minutes, is copied off this computer by itself, so a game survives this browser being cleared or the computer being lost. Only your backup code opens your copies. Your books and your AI keys are never copied.</p>
+      <label class="fld"><span class="fl">Your backup code (keep it somewhere safe: it is the only way back to these copies)</span><input type="text" readonly value="${esc(C.code || '')}" onclick="this.select()"></label>
+      <div class="row"><button class="btn" data-act="sv.pushAll" ${S.busy ? 'disabled' : ''}>Copy all saves now</button><button class="btn" data-act="sv.cloud" ${S.busy ? 'disabled' : ''}>Show the backups</button></div>
+      <label class="fld"><span class="fl">On a new computer or browser: paste the code from the old one to get those games back</span><input type="text" data-k="sv.key" data-bind="saves.key" value="${esc(S.key)}" placeholder="ABCDE-FGHJK-…" autocomplete="off"></label>
+      <div class="row"><button class="btn" data-act="sv.cfg" ${S.busy || !S.key ? 'disabled' : ''}>Use this code</button></div>
+      ${C.error ? `<div class="note warn small">${esc(C.error)}</div>` : ''}
+      ${S.cloudSlots ? `<div class="fl dim small">BACKED UP</div><div class="scroll" data-scroll="cloud">${cloudRows || '<div class="empty">No copies yet.</div>'}</div>` : ''}
+    </section>` : `<section class="card fill"><h3>Backup copy in Supabase<span class="right">${status}</span></h3>
       <p class="small dim">Every save, and the autosave, is copied to your Supabase project, so a game survives this computer. The copies go to one table only the secret key can open. Supabase's free plan pauses a project after 7 days without use and keeps no backups of its own: open the dashboard now and then.</p>
       <label class="fld"><span class="fl">Project address</span><input type="text" data-k="sv.url" data-bind="saves.url" value="${esc(S.url || MY_SUPABASE)}" placeholder="https://your-project.supabase.co"></label>
       <label class="fld"><span class="fl">Secret key ${C.keySet ? '(saved on this computer; paste a new one to change it)' : ''}</span><input type="password" data-k="sv.key" data-bind="saves.key" value="${esc(S.key)}" placeholder="${C.keySet ? '••••••••' : 'sb_secret_… from Project Settings, API Keys'}" autocomplete="off"></label>
       <div class="row"><button class="btn primary" data-act="sv.cfg" ${S.busy ? 'disabled' : ''}>Save and test</button><button class="btn" data-act="sv.pushAll" ${!C.configured || S.busy ? 'disabled' : ''}>Copy all saves now</button><button class="btn" data-act="sv.cloud" ${!C.configured || S.busy ? 'disabled' : ''}>Show the backups</button></div>
       ${C.error ? `<div class="note warn small">${esc(C.error)}</div>` : ''}
       ${S.cloudSlots ? `<div class="fl dim small">IN SUPABASE</div><div class="scroll" data-scroll="cloud">${cloudRows || '<div class="empty">No copies yet.</div>'}</div>` : ''}
-    </section></div>`;
+
+    </section>`}</div>`;
 }
 
 

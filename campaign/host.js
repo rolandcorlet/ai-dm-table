@@ -11,6 +11,7 @@ import { createSlots } from '../director/slots.js';
 import { existsSync, readFileSync, writeFileSync } from './shims/fs.js';
 import { createBooks, loadBooksIntoRules } from './books.js';
 import { createPictures } from './pictures.js';
+import { prepareBackup, backupFetch, backupCode, backupAvailable, tidyCode } from './backup.js';
 
 // Player actions the Director should answer.
 const ANSWERED = { say: 'a player spoke', 'roll.make': 'a roll was made', attack: 'a player attacked', 'spell.cast': 'a player cast a spell', 'fight.next': 'a player ended their turn', 'resource.use': 'a player used an ability' };
@@ -32,8 +33,10 @@ export function createHost({ room, hostKey, srd, links }) {
   let director = null;
   const history = [];
   const voice = createVoice({ saveDir: SAVE_DIR, getState: () => state });
+  prepareBackup(); // this browser's backup code, and the backup switched on, before the saves are set up
   const slots = createSlots({
     dir: SAVE_DIR,
+    ...(backupAvailable ? { fetchImpl: backupFetch } : {}),
     getState: () => state,
     chapters: (gameId) => (gameId ? memory.chapters(gameId) : []),
     describe: (s) => {
@@ -148,6 +151,7 @@ export function createHost({ room, hostKey, srd, links }) {
   const books = createBooks({ srd, ADVENTURES, getState: () => state, getAdventure: () => adventure, director, pictures });
 
   let autoSeq = -1;
+  setTimeout(() => { if (state && state.seq > 2) { autoSeq = state.seq; slots.autosave().catch(() => {}); } }, 45000);
   setInterval(() => {
     if (!state || state.seq === autoSeq) return;
     autoSeq = state.seq;
@@ -204,7 +208,11 @@ export function createHost({ room, hostKey, srd, links }) {
           case 'save': out.saved = await slots.save(body.name); break;
           case 'load': loadSaved(slots.read(String(body.id || ''))); break;
           case 'delete': slots.remove(String(body.id || '')); break;
-          case 'config': slots.configure({ url: body.url, key: body.secret }); break;
+          case 'config':
+            // On the web the "key" is a backup code from another computer: this browser then shares that backup.
+            if (backupAvailable) { const c = tidyCode(body.secret); if (c) { if (c.replace(/-/g, '').length < 24) throw new Error('A backup code is 30 letters and numbers. Copy it whole from the other computer.'); slots.configure({ key: c }); } }
+            else slots.configure({ url: body.url, key: body.secret });
+            break;
           case 'test': await slots.test(); break;
           case 'pushAll': out.copied = await slots.pushAll(); break;
           case 'cloudList': out.cloudSlots = await slots.cloudList(); break;
@@ -213,7 +221,7 @@ export function createHost({ room, hostKey, srd, links }) {
         }
       } catch (e) { out.ok = false; out.error = e.message; }
       out.slots = slots.list();
-      out.cloud = slots.cloudView();
+      out.cloud = { ...slots.cloudView(), ...(backupAvailable ? { web: true, code: backupCode() } : {}) };
       return ok(out);
     }
     if (path.startsWith('/api/books')) return ok(await books.api(path.slice('/api/books'.length) || '/', method, body));
