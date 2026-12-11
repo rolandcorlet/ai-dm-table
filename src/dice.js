@@ -383,9 +383,16 @@ export class DiceStage {
       this.scene.add(group);
       set.items.push({ group, mats, frames: f, n });
     });
+    // The result is known already; don't let it wait on animation frames, which browsers pause
+    // in background tabs and on sleeping phones. Settle on a timer; the animation just catches up.
+    const settleMs = (Math.max(...set.items.map((it) => it.n)) / 60) * 1000;
+    if (document.hidden) set.start -= settleMs; // nobody's watching: jump straight to where the dice landed
     this.active.push(set);
     this.loop();
-    return new Promise((res) => { set.resolve = res; });
+    return new Promise((res) => {
+      set.resolve = res;
+      setTimeout(() => { if (!set.done) { set.done = true; set.fadeAt = performance.now() + 4500; res(); } }, document.hidden ? 0 : settleMs + 50);
+    });
   }
 
   loop() {
