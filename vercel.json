@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/maps/:name", "destination": "https://shulxwsiaikzpbcetauy.supabase.co/storage/v1/object/public/maps/:name" }
+  ]
+}

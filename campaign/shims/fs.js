@@ -45,6 +45,7 @@ export function flush() {
 }
 const touch = (p) => { dirty.add(p); if (!timer) timer = setTimeout(flush, 400); };
 const text = (d) => (typeof d === 'string' ? d : d && d.buffer ? new TextDecoder().decode(d) : String(d));
+const keep = (d) => (typeof d === 'string' ? d : d instanceof Uint8Array ? d : d && d.buffer ? new Uint8Array(d.buffer) : String(d)); // pictures stay as bytes
 
 export function existsSync(p) {
   const k = norm(p);
@@ -52,12 +53,13 @@ export function existsSync(p) {
   for (const f of files.keys()) if (f.startsWith(`${k}/`)) return true;
   return false;
 }
-export function readFileSync(p) {
+export function readFileSync(p, enc) {
   const k = norm(p);
   if (!files.has(k)) { const e = new Error(`ENOENT: no such file, open '${k}'`); e.code = 'ENOENT'; throw e; }
-  return files.get(k);
+  const v = files.get(k);
+  return enc && typeof v !== 'string' ? text(v) : v;
 }
-export function writeFileSync(p, data) { const k = norm(p); files.set(k, text(data)); touch(k); }
+export function writeFileSync(p, data) { const k = norm(p); files.set(k, keep(data)); touch(k); }
 export function appendFileSync(p, data) { const k = norm(p); files.set(k, (files.get(k) || '') + text(data)); touch(k); }
 export function mkdirSync() {}
 export function renameSync(a, b) { const x = norm(a), y = norm(b); if (!files.has(x)) return; files.set(y, files.get(x)); files.delete(x); touch(x); touch(y); }

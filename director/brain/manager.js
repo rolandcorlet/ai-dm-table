@@ -133,7 +133,7 @@ export function createDirector({ getState, commit, act = null, memory = null, ad
     if (!memory || !state.gameId) return null;
     return {
       chapters: memory.chapters(state.gameId).slice(-3),
-      search: (q, opts = {}) => memory.search(state.gameId, q, { ...opts, cast: {} }),
+      search: (q, opts = {}) => memory.search(state.gameId, q, { ...opts, cast: state.cast || {} }),
     };
   }
 
@@ -191,14 +191,15 @@ export function createDirector({ getState, commit, act = null, memory = null, ad
     const toSeq = Math.max(...lines.map((l) => l.seq || 0));
     let text = '';
     let by = 'engine';
+    let cast = [];
     if (cfg.mode !== 'off' && ready()) {
       try {
-        const known = [];
+        const known = Object.values(getState().cast || {}).map((c) => c.name);
         // A summary needs no reasoning, and on a local server it holds up the next turn: no thinking.
         const quick = makeProvider({ provider: cfg.provider, apiKey: keyOf(), baseUrl: urlOf(), model: modelOf(), numCtx: cfg.numCtx, thinking: 'off' });
         const chat = quick.start({ system: CHRONICLE_INSTRUCTIONS, tools: [] });
         const reply = await chat.send(chronicleRequest({ siteName, lines, known }));
-        ({ chapter: text } = parseChronicle(reply.text));
+        ({ chapter: text, cast } = parseChronicle(reply.text));
         if (reply.usage) { st.totals.in += reply.usage.in || 0; st.totals.out += reply.usage.out || 0; }
         by = 'ai';
       } catch (e) { text = ''; }
@@ -206,6 +207,10 @@ export function createDirector({ getState, commit, act = null, memory = null, ad
     if (!text) { text = plainChapter({ siteName, lines }); by = 'engine'; }
     if (!text) return;
     memory.addChapter(gameId, { t: Date.now(), siteId, site: siteName, why, fromSeq: from, toSeq, text, by });
+    // What the chronicle found worth remembering joins the table's memory (the party's own characters are left out by the Engine).
+    if (cast.length && act && getState().gameId === gameId) {
+      try { act({ type: 'cast.remember', entries: cast.map((c) => ({ ...c, origin: 'table' })) }); } catch (e) { /* the chapter stands without them */ }
+    }
   }
 
   const summary = (c) => ({ name: c.name, args: c.args, refused: c.result && c.result.refused ? c.result.refused : '', result: c.result && !c.result.refused ? c.result : null });

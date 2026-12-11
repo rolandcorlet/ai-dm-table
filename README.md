@@ -16,13 +16,44 @@ The **D&D 5e AI Director** from the Osmotic-Expanse repo (`dnd/director`), runni
 
 How it runs: the game lives in the **DM's browser tab**. That tab is the "server": it holds the Engine, the saved game and the AI key, and talks to the AI. Other screens reach it through Supabase Realtime. So the DM's tab has to stay open while you play, and the game is saved in that browser (use the Saves tab to keep copies, or its Supabase backup).
 
-Not in the web version yet (they need the desktop Director): the Books tab's PDF and campaign converter, your private book library, and uploading map pictures.
+### Books, campaigns and your own rule books
 
-### Keeping the Director up to date
+- **Built in:** the System Reference Document 5.1 (12 classes, 9 races, 319 spells, 334 monsters, 239 magic items, the rules), The Ashen Crown of Sundermark and The Lantern of Thornwick Ford.
+- **Books tab:** paste text or add a PDF, text or JSON file. Stat blocks and spells in the usual 5e layout are read at once; anything else, and whole campaigns, are read by the AI chosen on the Director tab. A converted campaign joins the adventure list (Saves, New game).
+- **Your own core rule books:** on the Books tab, "Add my book text files" reads your plain-text Player's Handbook, Monster Manual and Dungeon Master's Guide, the same files the desktop Director's "Import my books" reads.
+- Everything you add stays in the DM's browser (IndexedDB). Nothing is uploaded to the website or committed to this repo. Players' screens get the spells, monsters and character options from the DM's tab while they sit at the table; the rules text stays with the DM.
+- **Pictures** (map uploads, a converted campaign's maps and art) need a storage bucket that every screen can load from. Until one is switched on, adding a picture says so and the rest carries on. See `campaign/pictures.js`.
 
-`director/` is a straight copy of these parts of `Osmotic-Expanse/dnd/director`: `engine/`, `brain/`, `public/*.js|css`, `data/adventures/`, `slots.js`, `mapfiles.js`, plus `dnd/data/srd.engine.json`. The avatar heads are in `public/avatar/`. None of those files are edited here. To update, copy them across again. What makes them run in a browser is in `campaign/`:
+### What the table remembers
+
+The D&D Director now has the "cast" memory the Osmotic Expanse Director and the Skeleton already had, with one addition:
+
+- **Cards** for people, factions and places, each with short facts. The AI writes them with its `remember` tool (and the chronicle adds more when the party leaves a place); the DM can add and clear them on the Chronicle tab.
+- **Threads** are unfinished business: a promise, a debt, a grudge, a threat, someone spared or wronged. A thread stays open, and is put in front of the AI every turn under UNFINISHED BUSINESS, until `settle_thread` closes it with how it ended. New trouble on a settled thread opens it again.
+- The AI's instructions have a new section, "The world remembers": consequences come back through the people and places in the story, and never as an invented penalty, number or rule.
+- Players see what they have been told under "What the party knows" on their Story tab. Facts marked as not told stay with the DM.
+
+### Changes to carry back to Osmotic-Expanse
+
+`director/` started as a straight copy of `Osmotic-Expanse/dnd/director` (with `data/` from `dnd/data`). These files were then changed here, and the same changes belong in the original:
+
+| File | Change |
+|---|---|
+| `engine/ledger.js` | `cast.remember`, `cast.settle`, `cast.forget`; players' view of the cast |
+| `brain/tools.js` | `remember` and `settle_thread` tools |
+| `brain/director.js` | UNFINISHED BUSINESS and PEOPLE AND PLACES in the briefing |
+| `brain/instructions.md` | the section "The world remembers" |
+| `brain/chronicle.js`, `brain/manager.js` | the chronicle returns a CAST list, which joins the memory; `recall` searches the cards |
+| `public/app.js` | Chronicle tab cards, "What the party knows", the Books tab's own-books card and two web hooks (`window.DND_WEB`, `window.DND_BOOK_PICTURE`) |
+| `test/cast.test.js` | new tests |
+
+`cd director && node --test` runs the Director's tests (253 pass). The changes to what the AI is told have **not** been run through the bench with a real model here: run `tools/bench.mjs` on your computer before trusting them in a long game.
+
+What makes the Director run in a browser is in `campaign/`:
 
 - `campaign/host.js`: the Director's `server.js` without the web server, for the DM's tab
+- `campaign/books.js`: the Books tab's server side and the own-books importer
+- `campaign/pictures.js`: the picture store
 - `campaign/boot.js`: starts each screen, answers the screens' server calls, adds the 3D dice, Kokoro and the QR button
 - `campaign/link.js`: messages between screens (large ones are sent in pieces)
 - `campaign/shims/`: stand-ins for Node's file system (kept in the browser's IndexedDB), path and crypto

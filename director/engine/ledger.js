@@ -1860,6 +1860,78 @@ H['site.move'] = (s, a, ctx) => {
   if (to.id !== here.id) emit(ctx, { ev: 'enter', site: to.id, from: here.id });
 };
 
+// ---- the table's memory: people, factions, places and threads (carried over from the Osmotic Expanse Director) ----
+// A card per name, each with short facts. A thread is unfinished business (a promise, a debt, a grudge, a
+// threat made): it stays OPEN, and in front of the Director every turn, until it is settled.
+export const CAST_KINDS = ['person', 'faction', 'place', 'thread'];
+const MAX_CAST = 400;
+const MAX_FACTS = 16;
+export const castKey = (name) => 'k-' + String(name).toLowerCase().replace(/^(the|a|an) /, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+// A name the adventure prints is from the page; otherwise the Director made it up, or it came up at the table.
+function castOrigin(name, ctx, asked) {
+  const n = String(name).toLowerCase().replace(/^(the|a|an) /, '');
+  const text = JSON.stringify((ctx.adventure || {}).sites || []).toLowerCase();
+  if (n.length >= 3 && text.includes(n)) return 'page';
+  if (['page', 'table', 'improvised'].includes(asked)) return asked;
+  return ctx.ai ? 'improvised' : 'table';
+}
+const isPartyName = (s, name) => Object.values(s.pcs || {}).some((p) => castKey(p.name) === castKey(name) || castKey(String(p.name).split(/\s+/)[0]) === castKey(name));
+function findCard(s, ref) {
+  const cast = s.cast || {};
+  const k = String(ref || '').trim();
+  return cast[k] || cast[castKey(k)] || Object.values(cast).find((c) => c.name.toLowerCase() === k.toLowerCase())
+    || Object.values(cast).find((c) => k.length > 3 && c.name.toLowerCase().includes(k.toLowerCase())) || null;
+}
+H['cast.remember'] = (s, a, ctx) => {
+  hostOnly(ctx);
+  s.cast = s.cast || {};
+  const list = Array.isArray(a.entries) ? a.entries : [a];
+  let any = false; let skipped = 0;
+  for (const e of list.slice(0, 20)) {
+    const name = str(String((e && e.name) || '').trim(), 60);
+    if (!name) continue;
+    if (isPartyName(s, name)) { skipped += 1; continue; } // a character's own sheet and the story already keep them
+    const key = castKey(name);
+    if (!key || key === 'k-') continue;
+    let c = s.cast[key];
+    if (!c) {
+      if (Object.keys(s.cast).length >= MAX_CAST) no(`The table's memory holds ${MAX_CAST} cards. Clear some on the Chronicle tab first.`);
+      c = s.cast[key] = { id: key, name, kind: CAST_KINDS.includes(e.kind) ? e.kind : 'person', siteId: s.scene.siteId, origin: castOrigin(name, ctx, e.origin), firstSeq: s.seq, lastSeq: s.seq, facts: [] };
+      if (c.kind === 'thread') c.open = true;
+    } else if (e.kind && CAST_KINDS.includes(e.kind) && e.kind !== c.kind) { c.kind = e.kind; if (c.kind === 'thread' && c.open == null) c.open = true; }
+    c.lastSeq = s.seq;
+    const fact = str(String(e.fact || '').trim(), 240);
+    if (fact && !c.facts.some((f) => f.text.toLowerCase() === fact.toLowerCase())) {
+      c.facts.push({ text: fact, seen: e.seen !== false, seq: s.seq, siteId: s.scene.siteId, day: s.time ? s.time.day : undefined });
+      if (c.facts.length > MAX_FACTS) c.facts = c.facts.slice(-MAX_FACTS);
+      if (c.kind === 'thread' && c.open === false) { c.open = true; delete c.outcome; } // new trouble on an old thread reopens it
+    }
+    any = true;
+  }
+  if (!any && skipped) nop('That is one of the party: their own sheet and the story keep them. Remember the people and threads around them instead.');
+  if (!any) no('Give a name to remember.');
+};
+// A thread comes to its end: what was promised was done (or broken), the debt paid, the grudge answered.
+H['cast.settle'] = (s, a, ctx) => {
+  hostOnly(ctx);
+  const c = findCard(s, a.id || a.name);
+  if (!c) refuse('That is not in the table\'s memory.', Object.values(s.cast || {}).filter((x) => x.kind === 'thread' && x.open !== false).map((x) => x.name));
+  if (c.kind !== 'thread') nop(`${c.name} is a ${c.kind}, not a thread: only unfinished business is settled. Add a fact with remember instead.`);
+  if (a.reopen) { if (c.open !== false) nop(`${c.name} is already open.`); c.open = true; delete c.outcome; c.lastSeq = s.seq; return; }
+  if (c.open === false) nop(`${c.name} was already settled: ${c.outcome || 'done'}.`);
+  c.open = false;
+  c.outcome = str(String(a.outcome || a.how || '').trim(), 240) || 'settled';
+  c.lastSeq = s.seq;
+  c.facts.push({ text: `Settled: ${c.outcome}`, seen: a.seen !== false, seq: s.seq, siteId: s.scene.siteId, day: s.time ? s.time.day : undefined });
+  if (c.facts.length > MAX_FACTS) c.facts = c.facts.slice(-MAX_FACTS);
+};
+H['cast.forget'] = (s, a, ctx) => {
+  hostOnly(ctx);
+  const c = (s.cast || {})[a.id];
+  if (!c) no('That card is not in the table\'s memory.');
+  if (a.fact != null) c.facts = c.facts.filter((f, i) => i !== Number(a.fact));
+  else delete s.cast[a.id];
+};
 H['quest.add'] = (s, a, ctx) => { hostOnly(ctx); const text = str(a.text, 200); if (!text) no('Write the quest.'); s.quests.push({ id: nextId(s, 'q'), text, done: false }); story(s, ctx, 'event', `New quest: ${text}`, 'Engine'); };
 H['quest.done'] = (s, a, ctx) => {
   hostOnly(ctx);
@@ -2956,6 +3028,11 @@ export function viewFor(state, role, pid) {
   s.clocks = (s.clocks || []).filter((c) => !c.hidden && (!c.siteId || c.siteId === s.scene.siteId)).map((c) => ({ ...c, note: c.done ? c.note : '' }));
   s.log = s.log.filter((l) => l.kind !== 'note-host');
   if (s.art) s.art = { now: s.art.now, n: s.art.n }; // which pictures were shown is the DM's
+  // The table's memory: players see only what they have been told.
+  if (s.cast) {
+    s.cast = Object.fromEntries(Object.values(s.cast).map((c) => ({ ...c, facts: c.facts.filter((f) => f.seen), outcome: undefined, origin: undefined }))
+      .filter((c) => c.facts.length).map((c) => [c.id, c]));
+  }
   s.foes = Object.fromEntries(Object.values(s.foes).filter((f) => !f.hidden && f.siteId === s.scene.siteId).map((f) => [f.id, {
     id: f.id, name: f.name, mid: f.mid, conds: f.conds, dead: f.dead, fled: f.fled, health: R.healthWord(f.hp, f.maxHp), siteId: f.siteId,
   }]));

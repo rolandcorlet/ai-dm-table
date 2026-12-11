@@ -646,6 +646,26 @@ export const TOOLS = [
     run(a, T) { return lookUp(T.srd, a.query); },
   },
   {
+    name: 'remember',
+    description: 'Write a person, faction, place or thread into the table\'s memory so the world stays consistent and what the party does has consequences later. Call it when you give someone a name, when a player names something, and whenever something is settled at the table that should matter later: a promise made, a debt owed, a grudge earned, a kindness done, a lie told, someone robbed, spared, shamed or saved, what a person wants or fears. One short fact in plain words. Calling it again with the same name adds a fact to the same card. A "thread" is unfinished business: it stays open, and in front of you every turn, until you call settle_thread. Set seen false only for a fact the players have not been told. Never use it for a number (hit points, a DC, gold): the Engine keeps those.',
+    parameters: obj({ name: S('The name the table uses, for example "Marta the innkeeper", "the Iron Brand", or for a thread a short title such as "Bryn\'s promise to Marta".'), kind: S('What it is: a person, a faction, a place, or a thread (a promise, a debt, a grudge, a threat, a clue not yet followed: something unresolved).', { enum: ['person', 'faction', 'place', 'thread'] }), fact: S('One short fact worth remembering, with who did it.'), seen: B('False only when the players have not been told this.') }, ['name', 'kind', 'fact']),
+    run(a, T) {
+      const out = T.do({ type: 'cast.remember', name: a.name, kind: a.kind, fact: a.fact, seen: !(a.seen === false || a.seen === 'false') });
+      if (out) return { refused: out };
+      const k = Object.values(T.state.cast || {}).find((c) => lower(c.name) === lower(a.name));
+      return { remembered: true, card: k ? { name: k.name, kind: k.kind, facts: k.facts.length, ...(k.kind === 'thread' ? { open: k.open !== false } : {}) } : null };
+    },
+  },
+  {
+    name: 'settle_thread',
+    description: 'Close a thread shown under UNFINISHED BUSINESS when it has truly come to its end in play: the promise was kept or broken, the debt paid, the grudge answered, the clue followed. Say how it ended in one short line; that stays on record. Do not settle a thread just because the party left: it waits for them.',
+    parameters: obj({ name: S('The thread\'s name as UNFINISHED BUSINESS shows it.'), outcome: S('One short line on how it ended, and who ended it.') }, ['name', 'outcome']),
+    run(a, T) {
+      const out = T.do({ type: 'cast.settle', name: a.name, outcome: a.outcome });
+      return out ? { refused: out } : { settled: true };
+    },
+  },
+  {
     name: 'recall',
     description: 'Search everything said and done earlier in this game (names, promises, clues).',
     parameters: obj({ query: S('A few words to search for.') }, ['query']),

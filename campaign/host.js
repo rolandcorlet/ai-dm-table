@@ -9,8 +9,9 @@ import { createDirector } from '../director/brain/manager.js';
 import { createVoice } from '../director/brain/voice.js';
 import { createSlots } from '../director/slots.js';
 import { existsSync, readFileSync, writeFileSync } from './shims/fs.js';
+import { createBooks, loadBooksIntoRules } from './books.js';
+import { createPictures } from './pictures.js';
 
-const NOT_HERE = 'That part is only in the desktop Director for now.';
 // Player actions the Director should answer.
 const ANSWERED = { say: 'a player spoke', 'roll.make': 'a roll was made', attack: 'a player attacked', 'spell.cast': 'a player cast a spell', 'fight.next': 'a player ended their turn', 'resource.use': 'a player used an ability' };
 
@@ -18,6 +19,9 @@ export function createHost({ room, hostKey, srd, links }) {
   const SAVE_DIR = `/tables/${room}`;
   const SAVE = `${SAVE_DIR}/session.json`;
   const rng = systemRng();
+  // Your own books and the books and campaigns converted on the Books tab join the rules first.
+  for (const line of loadBooksIntoRules(srd, ADVENTURES)) console.info(line);
+  const pictures = createPictures();
   const memory = createMemory({ dir: `${SAVE_DIR}/games` });
 
   // Kokoro in this browser is the voice a new table starts with ("a speech server" with no address).
@@ -141,6 +145,7 @@ export function createHost({ room, hostKey, srd, links }) {
   load();
   director = createDirector({ getState: () => state, commit, act: (a) => { act('host', null, a); save(); broadcast(); }, memory, getAdventure: () => adventure, srd, saveDir: SAVE_DIR, rng, onChange: broadcast });
   director.init();
+  const books = createBooks({ srd, ADVENTURES, getState: () => state, getAdventure: () => adventure, director, pictures });
 
   let autoSeq = -1;
   setInterval(() => {
@@ -183,6 +188,8 @@ export function createHost({ room, hostKey, srd, links }) {
       const out = await voice.hear(body.bytes, body.type);
       return ok(out);
     }
+    // What the DM's books add to the rules, for a player's or the table's screen (the rules text stays here).
+    if (method === 'GET' && path === '/api/srd-extra') return ok(books.extras());
     // Everything below is the DM's alone.
     if (!isHost) return { status: 403, json: { error: 'Only the DM can do that.' } };
     if (method === 'POST' && path === '/api/director') {
@@ -209,17 +216,12 @@ export function createHost({ room, hostKey, srd, links }) {
       out.cloud = slots.cloudView();
       return ok(out);
     }
-    if (path.startsWith('/api/books')) {
-      const sub = path.slice('/api/books'.length) || '/';
-      if (sub === '/' && method === 'GET') {
-        return ok({ ai: director.aiName(), kinds: [], job: null,
-          books: [{ id: 'srd', name: 'System Reference Document 5.1', kind: 'built in', counts: { monsters: srd.monsters.filter((m) => !m.adventure).length, spells: srd.spells.length, rules: (srd.rules || []).length }, gaps: (srd.engine || {}).gaps || 0, fixed: true }],
-          adventures: ADVENTURES.map((a) => ({ id: a.id, name: a.name, levels: a.levels, converted: false, places: (a.sites || []).length, monsters: (a.monsters || []).length, playing: state.adventure === a.id })) });
-      }
-      if (sub === '/job') return ok({ job: null });
-      return ok({ ok: false, error: `Converting books and campaigns: ${NOT_HERE}` });
+    if (path.startsWith('/api/books')) return ok(await books.api(path.slice('/api/books'.length) || '/', method, body));
+    if (path === '/api/map/upload') {
+      try { return ok({ ok: true, url: await pictures.put(body.bytes || new Uint8Array()) }); } catch (e) { return ok({ ok: false, error: e.message }); }
     }
-    if (path === '/api/map/upload' || path === '/api/art-link' || path === '/api/art-suggest') return ok({ ok: false, error: `Adding pictures: ${NOT_HERE}` });
+    if (path === '/api/art-link') return ok(books.artLink(body));
+    if (path === '/api/art-suggest') return ok(await books.artSuggest());
     return { status: 404, json: { error: 'Not found.' } };
   }
 
@@ -238,6 +240,8 @@ export function createHost({ room, hostKey, srd, links }) {
     drop(id) { const sc = screens.get(id); if (!sc) return; screens.delete(id); if (sc.role === 'player' && sc.pid) broadcast(); },
     screenIds: () => [...screens.keys()],
     stale(ms) { const now = Date.now(); return [...screens].filter(([id, sc]) => id !== 'local' && now - sc.seen > ms).map(([id]) => id); },
+    srd,
+    bookPicture: (n) => books.pictureData(n),
     voiceOut: () => voice.hostView().out,
     voiceKey: () => { try { return JSON.parse(readFileSync('/global/voice.json')).out.key || ''; } catch { return ''; } },
   };

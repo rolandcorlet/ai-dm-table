@@ -11,6 +11,7 @@ import { openLink } from './link.js';
 import { usingSupabase } from '../src/net.js';
 
 const role = window.DND_ROLE; // 'host' | 'player' | 'table'
+window.DND_WEB = true; // the Director's screens show their web-only parts
 const params = new URLSearchParams(location.search);
 const room = (params.get('t') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -79,6 +80,7 @@ async function start() {
     link.send(null, 'up', {});
     setInterval(() => { for (const id of host.stale(50000)) { far.get(id)?.(); far.delete(id); host.drop(id); } }, 15000);
     host.listen('local', 'host', null, (text) => setTimeout(() => emit(text), 0));
+    window.DND_BOOK_PICTURE = (n) => host.bookPicture(n);
     voiceInfo = () => { const o = host.voiceOut(); return { out: o.engine, url: o.url, key: host.voiceKey(), model: o.model, kokoroVoice: o.voice, kokoroSpeed: o.speed, browserKokoro: o.engine === 'server' && !o.url }; };
   }
 
@@ -118,6 +120,17 @@ async function start() {
   // ---------------------------------------------------------------- the stand-in "server"
   window.fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input.url;
+    if (url.split('?')[0] === '/srd.json') {
+      // The rules data: the DM's screen has its own books already in; other screens add what the DM's books bring.
+      if (role === 'host') return json(host.srd);
+      const srd = await (await realFetch('/srd.json')).json();
+      try {
+        const x = await rpc({ method: 'GET', path: '/api/srd-extra', query: {} }, 90000);
+        const e = x.status === 200 ? x.json : null;
+        if (e && (e.library || (e.books || []).length || (e.adventures || []).length)) (await import('./books.js')).mergeExtras(srd, e);
+      } catch (err) { console.warn('The DM\'s own books could not be added on this screen:', err); }
+      return json(srd);
+    }
     if (!url.startsWith('/api/')) {
       // Claude's API only answers a browser that says it knows it is one.
       if (/^https:\/\/api\.anthropic\.com\//.test(url)) init = { ...init, headers: { ...(init.headers || {}), 'anthropic-dangerous-direct-browser-access': 'true' } };
@@ -136,6 +149,8 @@ async function start() {
     }
     const r = role === 'host' ? await host.handle({ method, path, query, body }, { role: 'host', pid: null }) : await rpc({ method, path, query, body });
     if (path === '/api/info' && r.status === 200 && role !== 'host') { const v = r.json.voice || {}; voiceInfo = () => v; }
+    // Your own books change the rules data itself: the page starts again with them in.
+    if (path === '/api/books/library' && r.json && r.json.reload) setTimeout(() => location.reload(), 2500);
     return json(r.json, r.status);
   };
 

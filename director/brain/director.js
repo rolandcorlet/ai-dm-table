@@ -130,6 +130,25 @@ export function briefing(state, adventure, srd, { reason = '', hostNote = '', ch
   const seeds = (s.seeds || []).filter((x) => x.on && (!now || x.id !== now.id) && SEEDS.seedFree(x, s, site.id));
   if (seeds.length) out.push(`\nTHE DM'S OWN STORY SEEDS (call use_seed with the seed's id to bring one in when its moment comes or it fits; the Engine brings in "lost" and "camp" seeds by itself):\n${seeds.map((x) => `[${x.id}] ${SEEDS.whenWords(SEEDS.seedPlan(x.text))}:\n${x.text}`).join('\n---\n')}`);
   if (chapters.length) out.push(`\nTHE STORY SO FAR:\n${chapters.map((c) => `- ${c.site}: ${c.text}`).join('\n')}`);
+  // The table's memory (engine/ledger.js cast.remember): what the party set in motion, and who they have met.
+  {
+    const cards = Object.values(s.cast || {});
+    if (cards.length) {
+      const placeName = (id) => ((adventure.sites || []).find((x) => x.id === id) || {}).name || id;
+      const facts = (c, n) => c.facts.slice(-n).map((f) => `${f.text}${f.seen ? '' : ' [players not told]'}`).join('; ') || 'no facts yet';
+      const threads = cards.filter((c) => c.kind === 'thread' && c.open !== false).sort((a, b) => b.lastSeq - a.lastSeq);
+      if (threads.length) {
+        out.push(`\nUNFINISHED BUSINESS (${threads.length} open: what the party's own words and deeds set in motion. The world has not forgotten. When the scene gives one room, let it come due through the people and places here; call settle_thread when one truly ends):\n${threads.slice(0, 10).map((c) => `- ${c.name} (begun at ${placeName(c.siteId)}${c.siteId === site.id ? ', HERE' : ''}): ${facts(c, 3)}`).join('\n')}${threads.length > 10 ? `\n${threads.length - 10} more: use recall.` : ''}`);
+      }
+      const others = cards.filter((c) => !(c.kind === 'thread' && c.open !== false));
+      const here = others.filter((c) => c.siteId === site.id && c.kind !== 'thread').sort((a, b) => b.lastSeq - a.lastSeq).slice(0, 12);
+      const recent = others.filter((c) => !here.includes(c)).sort((a, b) => b.lastSeq - a.lastSeq).slice(0, 6);
+      if (here.length || recent.length) {
+        const line = (c) => `- ${c.name} (${c.kind}${c.kind === 'thread' ? `, settled: ${c.outcome || 'done'}` : `, first met at ${placeName(c.siteId)}`}${c.origin === 'improvised' ? '; you made this up: it is canon now' : ''}): ${facts(c, 3)}`;
+        out.push(`\nPEOPLE AND PLACES THE TABLE HAS MET (${others.length} on record. Keep every fact true: a person the party helped, cheated, spared or shamed remembers it and treats them accordingly):\n${here.map(line).join('\n')}${here.length && recent.length ? '\nFrom earlier:\n' : ''}${recent.map(line).join('\n')}${others.length > here.length + recent.length ? `\n${others.length - here.length - recent.length} more on record: use recall to look anyone up before you bring them back.` : ''}`);
+      }
+    }
+  }
 
   const recent = s.story.slice(-16);
   if (recent.length) out.push(`\nRECENTLY AT THE TABLE (newest last; lines after your last narration are new):\n${recent.map((e) => `${e.seq > lastSeq ? '* ' : '  '}${e.who ? `${e.who}: ` : ''}${e.text}`).join('\n')}`);
