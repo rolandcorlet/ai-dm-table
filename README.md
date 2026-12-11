@@ -1,0 +1,66 @@
+# AI Dungeon Master Table
+
+A shared online tabletop:
+
+- **3D physics dice.** d4, d6, d8, d10, d12, d20 and d100, simulated with Rapier (compiled to WASM) and drawn with Three.js. They tumble across the map on every screen.
+- **Fog of war.** The DM paints the fog away or back with a brush, and players watch it lift in real time.
+- **AI narration.** The DM writes a one-line note. An AI turns it into a short scene with character lines, and each character speaks in its own voice. Captions on every screen follow the DM's audio.
+  - **Story AI** (⚙ AI & voice settings): this site's server (Claude, key kept on Vercel), Anthropic, OpenAI, OpenRouter, Groq, Ollama or LM Studio on your own computer, or any custom server with an OpenAI-compatible or Anthropic-style API. It has buttons to test the connection, list the models and test a model.
+  - **Voice:** Kokoro by default. It's free, needs no key, and runs in the DM's browser with WebGPU, or more slowly on the CPU. The model downloads once and the browser caches it. The OpenAI voice is an option, using the server's key; it follows acting directions such as "gruff, whispering" and players can hear it on their phones. There's also a custom speech server option (any OpenAI-compatible `/audio/speech` server, such as Kokoro-FastAPI on your own computer), with browser voices as the backup.
+- **Phone join.** Players scan a QR code, type a name, pick a dice colour and play. No accounts.
+
+## How the dice stay fair and in sync
+
+The player who rolls picks the results with `crypto.getRandomValues` and broadcasts them with a physics seed. Every screen simulates the throw from that seed, checks which face lands up, and relabels that die so the face shows the agreed number. The tumble is a real physical simulation everywhere, and every screen always shows the same result, even when devices' floating point differs.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+With no Supabase set up, the app runs in **local mode**: tabs on the same computer sync through `BroadcastChannel`. Open one tab as DM and another at `?room=CODE` to try it.
+
+To test the AI functions locally too, use `npx vercel dev` in place of `npm run dev`.
+
+## Environment variables
+
+| Variable | Where | What for |
+|---|---|---|
+| `VITE_SUPABASE_URL` | build | Supabase project URL. Turns on online multiplayer. |
+| `VITE_SUPABASE_ANON_KEY` | build | Supabase anon (publishable) key. |
+| `ANTHROPIC_API_KEY` | server | Optional. The built-in story AI. Without it, choose another AI server in settings. |
+| `NARRATION_MODEL` | server | Optional. Default `claude-haiku-5-5`. |
+| `OPENAI_API_KEY` | server | Optional. The premium voice engine (`gpt-4o-mini-tts`). Kokoro needs no key. |
+| `TTS_MODEL` | server | Optional. Default `gpt-4o-mini-tts`. |
+| `TABLE_PASSWORD` | server | Recommended. Only someone who knows it can trigger narration, so strangers can't spend your API credit. Enter it in the DM's Narrator → Settings. |
+
+With no server keys at all, everything still works: Kokoro does the voices, and you can point the story AI at your own key or a local Ollama. "Perform as written" voices your own typed script (`Name: line`).
+
+Keys typed into AI settings are saved only in the DM's browser, and requests go straight from that browser to the AI server.
+
+Supabase needs no tables. It uses Realtime broadcast and presence channels only.
+
+## Deploy (Vercel)
+
+1. Push this folder to a GitHub repo.
+2. Import it in Vercel. It's detected as a Vite project, and `api/*.js` become serverless functions.
+3. Add the environment variables above, then redeploy.
+
+## Files
+
+- `src/main.js`: screens, UI and message handling
+- `src/net.js`: Supabase Realtime, or BroadcastChannel as a fallback
+- `src/dice.js`: dice geometry, Rapier simulation, playback
+- `src/map.js`: procedural dungeon, image maps, fog of war
+- `src/cast.js`: the voice cast (character types mapped to Kokoro and OpenAI voices) and the story prompt
+- `src/ai.js`: story AI servers, connection and model tests
+- `src/voice.js`, `src/kokoro.worker.js`: Kokoro in a background worker, the custom speech server, audio playback
+- `src/narrator.js`: captions synced to the DM's audio, and the voice engines
+- `api/narrate.js`: Claude scene writing, and signing of lines
+- `api/tts.js`: streams voice audio, but only for lines `narrate` signed
+
+## Ideas for next steps
+
+Player tokens that can be dragged on the map, pinch-zoom on phones, uploading map images to Supabase Storage, and a d20 advantage/disadvantage button.
